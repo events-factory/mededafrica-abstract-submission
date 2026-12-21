@@ -42,10 +42,15 @@ export const SUB_THEMES = [
 export const SUB_THEME_OPTIONS = SUB_THEMES.map(({ name }) => ({ value: name, label: name }))
 
 export const PRESENTATION_TYPES = [
-  { value: 'Oral', label: 'Oral Presentation' },
-  { value: 'Poster', label: 'Poster Presentation' },
+  { value: 'Oral', label: 'Oral Abstract Presentation' },
+  { value: 'Poster', label: 'Poster Abstract Presentation' },
   { value: 'Workshop', label: 'Workshop' },
 ]
+
+/** The name shown for a saved type of presentation */
+export function presentationTypeLabel(value: string) {
+  return PRESENTATION_TYPES.find((type) => type.value === value)?.label ?? value
+}
 
 /**
  * Wording shown to submitters for a type of presentation. Only the visible text changes: workshops
@@ -54,18 +59,21 @@ export const PRESENTATION_TYPES = [
 export function submissionWording(presentationType?: string) {
   return presentationType === 'Workshop'
     ? {
-        person: 'Facilitator',
+        person: 'Lead Facilitator',
+        contributor: 'Facilitator',
         title: 'Workshop Title',
         body: 'Workshop Concept',
-        bodyHint: 'In English, with no tables, figures or references.',
+        bodyHint:
+          'In English or French, with no tables, figures or references. Use the headings Background, Innovation or intervention, Outcomes or lessons learned, and Next steps.',
         bodyPlaceholder: 'Enter your workshop concept here...',
       }
     : {
         person: 'Presenter',
+        contributor: 'Author',
         title: 'Abstract Title',
         body: 'Abstract Body',
         bodyHint:
-          'In English, with no tables, figures or references. Research abstracts use the headings Background, Methods, Results and Conclusion. Innovation and practice abstracts use Background, Innovation or intervention, Outcomes or lessons learned, and Next steps.',
+          'In English or French, with no tables, figures or references. Use the headings Background, Methods, Results and Conclusion.',
         bodyPlaceholder: 'Enter your abstract here...',
       }
 }

@@ -16,15 +16,19 @@ export const metadata: Metadata = {
 }
 
 const LIMITS = [
-  { figure: MAX_ABSTRACT_WORDS, unit: 'words', detail: 'Maximum length, not counting the title, authors and affiliations' },
   { figure: MAX_TITLE_WORDS, unit: 'words', detail: 'Maximum title length, with no abbreviations' },
-  { figure: 2, unit: 'abstracts', detail: 'Maximum per presenting author' },
+  { figure: MAX_ABSTRACT_WORDS, unit: 'words', detail: 'Maximum length, not counting the title, authors and affiliations' },
+  {
+    figure: 2,
+    unit: 'presentations',
+    detail: 'Submit as many abstracts as you want, but each presenter can present only two',
+  },
 ]
 
 const FORMAT_RULES = [
-  { rule: 'Language', requirement: 'English' },
+  { rule: 'Language', requirement: 'English or French' },
   { rule: 'Sub-theme', requirement: 'Name one of the four sub-themes' },
-  { rule: 'Presentation', requirement: 'State a preference: oral, poster or workshop' },
+  { rule: 'Presentation', requirement: 'State a preference: oral abstract presentation, poster abstract presentation or workshop' },
   { rule: 'Content', requirement: 'No tables, figures or references in the abstract text' },
   {
     rule: 'Authors',
@@ -32,7 +36,7 @@ const FORMAT_RULES = [
   },
 ]
 
-const RESEARCH_HEADINGS = [
+const ABSTRACT_HEADINGS = [
   { name: 'Background', description: 'the problem and the aim of the work.' },
   {
     name: 'Methods',
@@ -50,7 +54,7 @@ const REVIEW_CRITERIA = [
   'Usefulness to other schools and health systems',
 ]
 
-const PRACTICE_HEADINGS = [
+const WORKSHOP_HEADINGS = [
   'Background',
   'Innovation or intervention',
   'Outcomes or lessons learned',
@@ -58,6 +62,7 @@ const PRACTICE_HEADINGS = [
 ]
 
 const CONTENTS = [
+  { id: 'about', title: 'About COMS-A and MedEdAfrica' },
   { id: 'theme', title: 'The 2027 theme' },
   { id: 'sub-themes', title: 'Sub-themes' },
   { id: 'who', title: 'Who can submit' },
@@ -66,13 +71,11 @@ const CONTENTS = [
   { id: 'review', title: 'Review' },
   { id: 'scholarships', title: 'Scholarships' },
   { id: 'plagiarism', title: 'Plagiarism' },
-  { id: 'about', title: 'About COMS-A and MedEdAfrica' },
   { id: 'contact', title: 'Contact' },
 ]
 
 // The four colours of the MedEdAfrica logo
 const LOGO_COLORS = ['bg-primary-500', 'bg-primary-light', 'bg-accent-green', 'bg-accent-red']
-const LOGO_FILLS = ['fill-primary-500', 'fill-primary-light', 'fill-accent-green', 'fill-accent-red']
 
 const LINK_CLASS = 'text-primary-600 underline underline-offset-4 hover:text-primary-700'
 const FOCUS_CLASS =
@@ -89,37 +92,13 @@ function Section({ id, children }: { id: string; children: React.ReactNode }) {
   )
 }
 
-/** The radiating bars of the MedEdAfrica logo, cropped by the edge of the hero. */
-function Starburst() {
-  return (
-    <svg
-      viewBox="-240 -240 480 480"
-      aria-hidden="true"
-      className="hidden lg:block absolute -right-28 -top-16 w-[38rem] h-[38rem]"
-    >
-      {Array.from({ length: 8 }, (_, i) => (
-        <rect
-          key={i}
-          x={-21}
-          y={-230}
-          width={42}
-          height={160}
-          transform={`rotate(${i * 45})`}
-          className={LOGO_FILLS[i % LOGO_FILLS.length]}
-        />
-      ))}
-    </svg>
-  )
-}
-
 export default function GuidelinesPage() {
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <Header />
       <main className="flex-1">
-        <div className="relative overflow-hidden bg-primary-700 text-white">
-          <Starburst />
-          <div className="relative max-w-6xl mx-auto px-4 pt-14 pb-28 md:pt-20 md:pb-36">
+        <div className="bg-primary-700 text-white">
+          <div className="max-w-6xl mx-auto px-4 pt-14 pb-28 md:pt-20 md:pb-36">
             <div className="max-w-2xl">
               <p className="text-lg font-medium text-primary-100">MedEdAfrica 2027</p>
               <h1 className="mt-2 text-4xl md:text-6xl font-bold tracking-tight">
@@ -175,6 +154,26 @@ export default function GuidelinesPage() {
             </nav>
 
             <div className="space-y-16 md:space-y-20 text-gray-700 leading-relaxed">
+              <Section id="about">
+                <p className="max-w-prose">
+                  The Consortium of Medical Schools Africa (COMS-A) is a continental network of nearly
+                  200 African medical schools. It works to strengthen the quality, leadership and
+                  African ownership of health professions education, so that Africa trains the health
+                  workforce its people need.
+                </p>
+                <p className="max-w-prose">
+                  MedEdAfrica, the Advancing Medical Education in Africa Conference, is COMS-A&apos;s
+                  flagship meeting. It brings together medical schools, ministries of health and
+                  education, regulators, faculty, students, researchers and partners to share what works
+                  in medical education on the continent. The second edition took place in Addis Ababa,
+                  Ethiopia, in July 2026, with the Ethiopia Ministry of Health.
+                </p>
+                <p className="max-w-prose">
+                  The third edition, MedEdAfrica 2027, will be held in Windhoek, Namibia, on 12–14 July
+                  2027, co-hosted with the University of Namibia (UNAM).
+                </p>
+              </Section>
+
               <Section id="theme">
                 <p className="text-2xl md:text-3xl font-semibold leading-snug text-primary-500 max-w-2xl">
                   Driving Ethics, Research, Collaboration, and Impact in Medical Education
@@ -260,26 +259,24 @@ export default function GuidelinesPage() {
               </Section>
 
               <Section id="structure">
-                <p>Use the four headings that match your type of abstract.</p>
+                <p>Use the four headings that match your type of abstract or workshop presentation.</p>
                 <div className="grid md:grid-cols-5 rounded-xl overflow-hidden">
                   <div className="md:col-span-3 bg-primary-50 p-6 md:p-8">
-                    <h3 className="text-lg font-semibold text-primary-700">Research abstracts</h3>
+                    <h3 className="text-2xl font-bold text-primary-700">Abstracts</h3>
                     <ol className="mt-4 space-y-4">
-                      {RESEARCH_HEADINGS.map(({ name, description }) => (
+                      {ABSTRACT_HEADINGS.map(({ name, description }) => (
                         <li key={name}>
-                          <p className="font-semibold text-gray-900">{name}</p>
+                          <p className="text-lg font-semibold text-gray-900">{name}</p>
                           <p className="text-sm first-letter:uppercase">{description}</p>
                         </li>
                       ))}
                     </ol>
                   </div>
                   <div className="md:col-span-2 bg-primary-100 p-6 md:p-8">
-                    <h3 className="text-lg font-semibold text-primary-700">
-                      Innovation and practice abstracts
-                    </h3>
+                    <h3 className="text-2xl font-bold text-primary-700">Workshop</h3>
                     <ol className="mt-4 space-y-4">
-                      {PRACTICE_HEADINGS.map((name) => (
-                        <li key={name} className="font-semibold text-gray-900">
+                      {WORKSHOP_HEADINGS.map((name) => (
+                        <li key={name} className="text-lg font-semibold text-gray-900">
                           {name}
                         </li>
                       ))}
@@ -315,7 +312,7 @@ export default function GuidelinesPage() {
 
               <Section id="scholarships">
                 <p className="max-w-prose">
-                  Limited scholarships help students and faculty from under-represented African medical
+                  Limited scholarships are available to help students and faculty from under-represented African medical
                   schools present accepted work.
                 </p>
               </Section>
@@ -327,26 +324,6 @@ export default function GuidelinesPage() {
                 </p>
                 <p className="max-w-prose font-semibold text-gray-900">
                   Abstracts must not have been presented at another conference.
-                </p>
-              </Section>
-
-              <Section id="about">
-                <p className="max-w-prose">
-                  The Consortium of Medical Schools Africa (COMS-A) is a continental network of nearly
-                  200 African medical schools. It works to strengthen the quality, leadership and
-                  African ownership of health professions education, so that Africa trains the health
-                  workforce its people need.
-                </p>
-                <p className="max-w-prose">
-                  MedEdAfrica, the Advancing Medical Education in Africa Conference, is COMS-A&apos;s
-                  flagship meeting. It brings together medical schools, ministries of health and
-                  education, regulators, faculty, students, researchers and partners to share what works
-                  in medical education on the continent. The second edition took place in Addis Ababa,
-                  Ethiopia, in July 2026, with the Ethiopia Ministry of Health.
-                </p>
-                <p className="max-w-prose">
-                  The third edition, MedEdAfrica 2027, will be held in Windhoek, Namibia, on 12–14 July
-                  2027, co-hosted with the University of Namibia (UNAM).
                 </p>
               </Section>
 

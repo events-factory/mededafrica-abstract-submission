@@ -1,6 +1,6 @@
 'use client'
 
-import { submissionWording } from '@/lib/submission'
+import { presentationTypeLabel, submissionWording } from '@/lib/submission'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -278,7 +278,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
                 <div>
                   <label className="text-sm font-medium text-gray-700">Presentation Type</label>
-                  <p className="text-gray-900 mt-1">{abstract.presentationType}</p>
+                  <p className="text-gray-900 mt-1">{presentationTypeLabel(abstract.presentationType)}</p>
                 </div>
 
                 <div>
@@ -290,7 +290,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Author Information</label>
+                  <label className="text-sm font-medium text-gray-700">{submissionWording(abstract.presentationType).contributor} Information</label>
                   <p className="text-gray-900 mt-1 whitespace-pre-line">{abstract.authorInformation}</p>
                 </div>
               </div>

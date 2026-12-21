@@ -5,6 +5,8 @@ import { emptyAuthor, formatAuthors, parseAuthors, type Author } from '@/lib/aut
 import { COUNTRIES } from '@/lib/submission'
 
 interface AuthorsInputProps {
+  /** What each person is called: "Author" or "Facilitator" */
+  contributor: string
   /** Read once, on mount. Change the component's key to reset it. */
   value: string
   onChange: (value: string) => void
@@ -20,8 +22,9 @@ const TEXT_FIELDS: { key: keyof Author; label: string; type: string; required: b
   { key: 'institution', label: 'Institution', type: 'text', required: true },
 ]
 
-export default function AuthorsInput({ value, onChange }: AuthorsInputProps) {
+export default function AuthorsInput({ contributor, value, onChange }: AuthorsInputProps) {
   const id = useId()
+  const contributorLower = contributor.toLowerCase()
   // null: the saved text is free text from an earlier form, so keep editing it as text
   const [authors, setAuthors] = useState<Author[] | null>(() =>
     value ? parseAuthors(value) : [emptyAuthor()]
@@ -32,7 +35,7 @@ export default function AuthorsInput({ value, onChange }: AuthorsInputProps) {
       <>
         <textarea
           name="authorInformation"
-          aria-label="Author Information"
+          aria-label={`${contributor} Information`}
           required
           rows={6}
           className={INPUT_CLASS}
@@ -40,7 +43,7 @@ export default function AuthorsInput({ value, onChange }: AuthorsInputProps) {
           onChange={(e) => onChange(e.target.value)}
         />
         <p className="text-xs text-gray-500 mt-1">
-          To add another author, start a new line with their full name, highest degree, email,
+          To add another {contributorLower}, start a new line with their full name, highest degree, email,
           institution and country.
         </p>
       </>
@@ -59,14 +62,16 @@ export default function AuthorsInput({ value, onChange }: AuthorsInputProps) {
     <div className="space-y-4">
       {authors.map((author, index) => (
         <fieldset key={index} className="border border-gray-200 bg-gray-50 rounded-lg p-4">
-          <legend className="sr-only">Author {index + 1}</legend>
+          <legend className="sr-only">{contributor} {index + 1}</legend>
           <div className="flex justify-between items-center mb-3">
-            <span className="text-sm font-semibold text-primary-700">Author {index + 1}</span>
+            <span className="text-sm font-semibold text-primary-700">
+              {contributor} {index + 1}
+            </span>
             {authors.length > 1 && (
               <button
                 type="button"
                 onClick={() => update(authors.filter((_, i) => i !== index))}
-                aria-label={`Remove author ${index + 1}`}
+                aria-label={`Remove ${contributorLower} ${index + 1}`}
                 className="text-sm font-medium text-red-700 hover:underline"
               >
                 Remove
@@ -84,7 +89,7 @@ export default function AuthorsInput({ value, onChange }: AuthorsInputProps) {
                   type={type}
                   required={required}
                   pattern={required ? '.*\\S.*' : undefined}
-                  title={required ? `Enter the author's ${label.toLowerCase()}` : undefined}
+                  title={required ? `Enter the ${contributorLower}'s ${label.toLowerCase()}` : undefined}
                   className={INPUT_CLASS}
                   value={author[key]}
                   onChange={(e) => setField(index, key, e.target.value)}
@@ -118,7 +123,7 @@ export default function AuthorsInput({ value, onChange }: AuthorsInputProps) {
         onClick={() => update([...authors, emptyAuthor()])}
         className="px-4 py-2 border-2 border-primary-500 text-primary-500 rounded-lg hover:bg-primary-50 transition-colors font-semibold"
       >
-        + Add another author
+        + Add another {contributorLower}
       </button>
     </div>
   )

@@ -148,12 +148,12 @@ export default function Home() {
             <h2 className="text-2xl font-bold text-primary-700 mb-4">Before you submit</h2>
             <ul className="list-disc pl-5 space-y-2 text-gray-700 mb-6">
               <li>
-                Write in English, up to {MAX_ABSTRACT_WORDS} words, with no tables, figures or references.
+                Write in English or French, up to {MAX_ABSTRACT_WORDS} words, with no tables, figures or references.
               </li>
               <li>Keep the title to {MAX_TITLE_WORDS} words, with no abbreviations.</li>
-              <li>State whether you prefer an oral presentation, a poster or a workshop.</li>
+              <li>State whether you prefer an oral abstract presentation, a poster abstract presentation or a workshop.</li>
               <li>Have every author&apos;s name, institution and country ready.</li>
-              <li>Each presenting author may submit up to two abstracts.</li>
+              <li>Submit as many abstracts as you want, but each presenter can present only two.</li>
               <li>Abstracts must not have been presented at another conference.</li>
             </ul>
             <Link

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { PROFESSIONAL_STATUS_OPTIONS } from '@/lib/submission'
 
 interface ProfessionalStatusInputProps {
-  /** Whose status it is: "Presenter" or "Facilitator" */
+  /** Whose status it is: "Presenter" or "Lead Facilitator" */
   person: string
   value: string
   onChange: (value: string) => void

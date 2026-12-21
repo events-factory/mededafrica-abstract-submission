@@ -194,8 +194,8 @@ export default function SubmitAbstractPage() {
               MedEdAfrica 2027 · 12–14 July 2027 · Windhoek, Namibia
             </p>
             <p className="text-sm text-gray-600 mt-3">
-              Submissions close on 1 March 2027 at 23:59 CAT. Each presenting author may submit up to
-              two abstracts.{' '}
+              Submissions close on 1 March 2027 at 23:59 CAT. You can submit as many
+              abstracts as you want, but each presenter can present only two.{' '}
               <a
                 href={GUIDELINES_URL}
                 target="_blank"
@@ -318,13 +318,14 @@ export default function SubmitAbstractPage() {
             {/* Author Information */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Author Information <span className="text-accent-red">*</span>
+                {wording.contributor} Information <span className="text-accent-red">*</span>
               </label>
               <p className="text-sm text-gray-500 italic mb-2">
-                Give the details of every author. Use &ldquo;Add another author&rdquo; to add as many
-                as you need.
+                Give the details of every {wording.contributor.toLowerCase()}. Use &ldquo;Add another{' '}
+                {wording.contributor.toLowerCase()}&rdquo; to add as many as you need.
               </p>
               <AuthorsInput
+                contributor={wording.contributor}
                 key={formKey}
                 value={formData.authorInformation}
                 onChange={(authorInformation) =>
