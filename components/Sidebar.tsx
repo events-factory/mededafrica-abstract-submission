@@ -1,5 +1,6 @@
 'use client'
 
+import { GUIDELINES_URL } from '@/lib/submission'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
@@ -261,10 +262,10 @@ export default function Sidebar() {
           </div>
 
           <NavLink
-            href={user.isStaff || user.isSuperAdmin ? '/reviewer-guidelines.pdf' : 'https://www.mededafrica.org/abstract-submission'}
+            href={user.isStaff || user.isSuperAdmin ? '/reviewer-guidelines.pdf' : GUIDELINES_URL}
             icon={GuidelinesIcon}
             label={user.isStaff || user.isSuperAdmin ? 'Reviewer Guidelines' : 'Abstract Guidelines'}
-            external
+            external={user.isStaff || user.isSuperAdmin}
           />
         </nav>
 

@@ -8,6 +8,18 @@ import { abstractsApi } from '@/lib/api'
 import type { Abstract } from '@/lib/types'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import AuthorsInput from '@/components/AuthorsInput'
+import ProfessionalStatusInput from '@/components/ProfessionalStatusInput'
+import {
+  COUNTRIES,
+  GENDER_OPTIONS,
+  MAX_ABSTRACT_WORDS,
+  MAX_TITLE_WORDS,
+  PRESENTATION_TYPES,
+  SUB_THEME_OPTIONS,
+  submissionWording,
+  withSavedValue,
+} from '@/lib/submission'
 
 // Dynamically import the RichTextEditor to avoid SSR issues
 const RichTextEditor = dynamic(() => import('@/components/RichTextEditor'), {
@@ -15,48 +27,6 @@ const RichTextEditor = dynamic(() => import('@/components/RichTextEditor'), {
   loading: () => <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">Loading editor...</div>,
 })
 
-const SUB_THEME_CATEGORIES = [
-  { value: 'Leadership, Governance, African Ownership and Partnerships for Health Workforce and Systems Transformation', label: 'Leadership, Governance, African Ownership and Partnerships for Health Workforce and Systems Transformation' },
-  { value: 'Transformative Technologies, AI, Innovation, and Simulation-based Education in Medical Education', label: 'Transformative Technologies, AI, Innovation, and Simulation-based Education in Medical Education' },
-  { value: 'Towards a Healthier Africa: Maternal, Newborn, and Child Health (MNCH), Gender, Sexual & Reproductive Health, and Health Systems Strengthening', label: 'Towards a Healthier Africa: Maternal, Newborn, and Child Health (MNCH), Gender, Sexual & Reproductive Health, and Health Systems Strengthening' },
-  { value: 'Learner-Centered Systems: Assessment and Accreditation', label: 'Learner-Centered Systems: Assessment and Accreditation' },
-]
-
-const PRESENTATION_TYPES = [
-  { value: 'Oral', label: 'Oral Presentation' },
-  { value: 'Poster', label: 'Poster Presentation' },
-  { value: 'Workshop', label: 'Workshop' },
-]
-
-const GENDER_OPTIONS = [
-  { value: 'Male', label: 'Male' },
-  { value: 'Female', label: 'Female' },
-  { value: 'Other', label: 'Other' },
-  { value: 'Prefer not to say', label: 'Prefer not to say' },
-]
-
-const COUNTRIES = [
-  'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia', 'Australia', 'Austria',
-  'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium', 'Belize', 'Benin', 'Bhutan',
-  'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria', 'Burkina Faso', 'Burundi', 'Cabo Verde', 'Cambodia',
-  'Cameroon', 'Canada', 'Central African Republic', 'Chad', 'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica',
-  'Croatia', 'Cuba', 'Cyprus', 'Czech Republic', 'Democratic Republic of the Congo', 'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'East Timor',
-  'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea', 'Eritrea', 'Estonia', 'Eswatini', 'Ethiopia', 'Fiji', 'Finland',
-  'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana', 'Greece', 'Grenada', 'Guatemala', 'Guinea',
-  'Guinea-Bissau', 'Guyana', 'Haiti', 'Honduras', 'Hungary', 'Iceland', 'India', 'Indonesia', 'Iran', 'Iraq',
-  'Ireland', 'Israel', 'Italy', 'Ivory Coast', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kiribati',
-  'Kosovo', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya', 'Liechtenstein',
-  'Lithuania', 'Luxembourg', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta', 'Marshall Islands', 'Mauritania',
-  'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia', 'Montenegro', 'Morocco', 'Mozambique', 'Myanmar',
-  'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand', 'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia',
-  'Norway', 'Oman', 'Pakistan', 'Palau', 'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines',
-  'Poland', 'Portugal', 'Qatar', 'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines', 'Samoa',
-  'San Marino', 'Sao Tome and Principe', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone', 'Singapore', 'Slovakia', 'Slovenia',
-  'Solomon Islands', 'Somalia', 'South Africa', 'South Korea', 'South Sudan', 'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden',
-  'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia',
-  'Turkey', 'Turkmenistan', 'Tuvalu', 'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan',
-  'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
-]
 
 export default function EditAbstractPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
@@ -68,7 +38,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
   const [abstract, setAbstract] = useState<Abstract | null>(null)
 
   const [formData, setFormData] = useState<{
-    subThemeCategory: 'Leadership, Governance, and African Ownership in Health Professions Education' | 'Transformative Technologies, AI, and Innovation in Medical Education' | 'Simulation-Based Education and Experiential Learning' | 'Partnerships for Health Workforce and Systems Strengthening' | 'Education for Impact: MNCH, Gender, and Sexual & Reproductive Health' | 'Learners at the Center: Assessment, Accreditation, Research, and Implementation for Change'
+    subThemeCategory: string
     title: string
     authorInformation: string
     presentationType: 'Oral' | 'Poster' | 'Workshop'
@@ -82,7 +52,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
     deanContact: string
     abstractBody: string
   }>({
-    subThemeCategory: 'Leadership, Governance, and African Ownership in Health Professions Education',
+    subThemeCategory: '',
     title: '',
     authorInformation: '',
     presentationType: 'Oral',
@@ -154,7 +124,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
 
         // Populate form with existing data
         setFormData({
-          subThemeCategory: abstractData.subThemeCategory as 'Leadership, Governance, and African Ownership in Health Professions Education' | 'Transformative Technologies, AI, and Innovation in Medical Education' | 'Simulation-Based Education and Experiential Learning' | 'Partnerships for Health Workforce and Systems Strengthening' | 'Education for Impact: MNCH, Gender, and Sexual & Reproductive Health' | 'Learners at the Center: Assessment, Accreditation, Research, and Implementation for Change',
+          subThemeCategory: abstractData.subThemeCategory,
           title: abstractData.title,
           authorInformation: abstractData.authorInformation,
           presentationType: abstractData.presentationType as 'Oral' | 'Poster' | 'Workshop',
@@ -192,6 +162,8 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
     return words.length
   }
 
+  const wording = submissionWording(formData.presentationType)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -199,16 +171,16 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
 
     // Validate title word count
     const titleWords = countWords(formData.title)
-    if (titleWords > 15) {
-      setError('Title must be maximum 15 words')
+    if (titleWords > MAX_TITLE_WORDS) {
+      setError(`Title must be maximum ${MAX_TITLE_WORDS} words`)
       return
     }
 
     // Validate abstract body word count
     const plainText = formData.abstractBody.replace(/<[^>]*>/g, ' ').trim()
     const bodyWords = countWords(plainText)
-    if (bodyWords > 300) {
-      setError('Abstract body must be maximum 300 words')
+    if (bodyWords > MAX_ABSTRACT_WORDS) {
+      setError(`${wording.body} must be maximum ${MAX_ABSTRACT_WORDS} words`)
       return
     }
     if (!formData.presenterGender) {
@@ -216,7 +188,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
       return
     }
     if (!formData.professionalStatus.trim()) {
-      setError('Please enter your professional status')
+      setError(`Please enter the ${wording.person.toLowerCase()}'s professional status`)
       return
     }
 
@@ -348,49 +320,12 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 value={formData.subThemeCategory}
                 onChange={handleInputChange}
               >
-                {SUB_THEME_CATEGORIES.map((category) => (
+                {withSavedValue(SUB_THEME_OPTIONS, abstract?.subThemeCategory).map((category) => (
                   <option key={category.value} value={category.value}>
                     {category.label}
                   </option>
                 ))}
               </select>
-            </div>
-
-            {/* Abstract Title */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Abstract Title <span className="text-accent-red">*</span>
-              </label>
-              <p className="text-sm text-gray-500 italic mb-2">Maximum 15 words, avoid abbreviations</p>
-              <input
-                type="text"
-                name="title"
-                required
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                value={formData.title}
-                onChange={handleInputChange}
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Words: {countWords(formData.title)} / 15
-              </p>
-            </div>
-
-            {/* Author Information */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Author Information <span className="text-accent-red">*</span>
-              </label>
-              <p className="text-sm text-gray-500 italic mb-2">
-                Include details for all authors: Full Name, Highest Degree, Email and Institutional Affiliation
-              </p>
-              <textarea
-                name="authorInformation"
-                required
-                rows={4}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                value={formData.authorInformation}
-                onChange={handleInputChange}
-              />
             </div>
 
             {/* Type of presentation */}
@@ -405,7 +340,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 value={formData.presentationType}
                 onChange={handleInputChange}
               >
-                {PRESENTATION_TYPES.map((type) => (
+                {withSavedValue(PRESENTATION_TYPES, abstract?.presentationType).map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>
@@ -413,10 +348,46 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
               </select>
             </div>
 
+            {/* Abstract Title */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                {wording.title} <span className="text-accent-red">*</span>
+              </label>
+              <p className="text-sm text-gray-500 italic mb-2">Maximum {MAX_TITLE_WORDS} words, no abbreviations</p>
+              <input
+                type="text"
+                name="title"
+                required
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                value={formData.title}
+                onChange={handleInputChange}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Words: {countWords(formData.title)} / {MAX_TITLE_WORDS}
+              </p>
+            </div>
+
+            {/* Author Information */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Author Information <span className="text-accent-red">*</span>
+              </label>
+              <p className="text-sm text-gray-500 italic mb-2">
+                Give the details of every author. Use &ldquo;Add another author&rdquo; to add as many
+                as you need.
+              </p>
+              <AuthorsInput
+                value={formData.authorInformation}
+                onChange={(authorInformation) =>
+                  setFormData((prev) => ({ ...prev, authorInformation }))
+                }
+              />
+            </div>
+
             {/* Presenter's Full Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Presenter&apos;s Full Name <span className="text-accent-red">*</span>
+                {wording.person}&apos;s Full Name <span className="text-accent-red">*</span>
               </label>
               <input
                 type="text"
@@ -431,7 +402,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Email Address */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Presenter&apos;s Email Address <span className="text-accent-red">*</span>
+                {wording.person}&apos;s Email Address <span className="text-accent-red">*</span>
               </label>
               <input
                 type="email"
@@ -446,7 +417,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Phone Number */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Presenter&apos;s Phone Number <span className="text-accent-red">*</span>
+                {wording.person}&apos;s Phone Number <span className="text-accent-red">*</span>
               </label>
               <input
                 type="tel"
@@ -461,7 +432,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Affiliated Institution */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Presenter&apos;s Affiliated Institution <span className="text-accent-red">*</span>
+                {wording.person}&apos;s Affiliated Institution <span className="text-accent-red">*</span>
               </label>
               <input
                 type="text"
@@ -476,7 +447,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Country */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Country of the Presenter&apos;s Affiliated Institution{' '}
+                Country of the {wording.person}&apos;s Affiliated Institution{' '}
                 <span className="text-accent-red">*</span>
               </label>
               <select
@@ -498,7 +469,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Gender */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Presenter&apos;s Gender <span className="text-accent-red">*</span>
+                {wording.person}&apos;s Gender <span className="text-accent-red">*</span>
               </label>
               <select
                 name="presenterGender"
@@ -517,20 +488,13 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             </div>
 
             {/* Professional Status */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Professional Status <span className="text-accent-red">*</span>
-              </label>
-              <input
-                type="text"
-                name="professionalStatus"
-                required
-                placeholder="e.g. Faculty, Resident, Fellow, Student"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                value={formData.professionalStatus}
-                onChange={handleInputChange}
-              />
-            </div>
+            <ProfessionalStatusInput
+              person={wording.person}
+              value={formData.professionalStatus}
+              onChange={(professionalStatus) =>
+                setFormData((prev) => ({ ...prev, professionalStatus }))
+              }
+            />
 
             {/* Optional: Dean contact */}
             <div>
@@ -549,16 +513,16 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Abstract Body */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Abstract Body <span className="text-accent-red">*</span>
+                {wording.body} <span className="text-accent-red">*</span>
               </label>
               <p className="text-sm text-gray-500 italic mb-2">
-                Maximum 300 words, including Background, Methods, Findings, and Discussion
+                Maximum {MAX_ABSTRACT_WORDS} words. {wording.bodyHint}
               </p>
               <RichTextEditor
                 value={formData.abstractBody}
                 onChange={handleAbstractBodyChange}
-                placeholder="Enter your abstract here..."
-                maxWords={300}
+                placeholder={wording.bodyPlaceholder}
+                maxWords={MAX_ABSTRACT_WORDS}
               />
             </div>
 

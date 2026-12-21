@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import type { User } from '@/lib/types';
+import { GUIDELINES_URL } from '@/lib/submission';
 
 export default function Header() {
   const router = useRouter();
@@ -42,43 +43,40 @@ export default function Header() {
         <div className="flex items-center justify-between">
           {/* Partner Logos */}
           <Link href="/" className="inline-block">
-            <div className="flex items-center gap-4">
-              <img
-                src="/moh_et.png"
-                alt="MOH Ethiopia Logo"
-                className="h-16 w-auto"
-              />
-              <div className="h-12 w-px bg-gray-300"></div>
+            <div className="flex items-center gap-2 xl:gap-4">
               <img
                 src="/mededlogo.png"
                 alt="MedEd Africa Logo"
-                className="h-16 w-auto"
+                className="h-8 sm:h-10 xl:h-16 w-auto"
               />
-              <div className="h-12 w-px bg-gray-300"></div>
+              <div className="h-8 xl:h-12 w-px bg-gray-300"></div>
+              <img
+                src="/unam-logo.jpg"
+                alt="University of Namibia Logo"
+                className="h-10 sm:h-12 xl:h-16 w-auto"
+              />
+              <div className="h-8 xl:h-12 w-px bg-gray-300"></div>
               <img
                 src="/comsa.png"
-                alt="COMSA Logo"
-                className="h-14 w-auto"
+                alt="COMS-A Logo"
+                className="h-7 sm:h-9 xl:h-14 w-auto"
               />
             </div>
           </Link>
 
           {/* Navigation */}
           <div className="flex items-center gap-4">
-            {/* External Link */}
-            <a
-              href="https://www.mededafrica.org/abstract-submission"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href={GUIDELINES_URL}
               className="hidden md:inline-block px-4 py-2 text-primary-500 hover:text-primary-600 transition-colors font-medium"
             >
               Guidelines
-            </a>
+            </Link>
 
             {user ? (
               <>
                 {/* Logged in navigation */}
-                <nav className="hidden md:flex items-center gap-2">
+                <nav className="hidden lg:flex items-center gap-2">
                   {user.isSuperAdmin || user.isStaff ? (
                     <>
                       <Link
@@ -167,7 +165,7 @@ export default function Header() {
                 {/* Mobile menu button */}
                 <button
                   onClick={() => setMenuOpen(!menuOpen)}
-                  className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                  className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
                   aria-label="Toggle menu"
                 >
                   <svg
@@ -210,16 +208,15 @@ export default function Header() {
 
         {/* Mobile menu */}
         {menuOpen && user && (
-          <nav className="md:hidden mt-4 pt-4 border-t border-gray-200">
+          <nav className="lg:hidden mt-4 pt-4 border-t border-gray-200">
             <div className="flex flex-col gap-2">
-              <a
-                href="https://www.mededafrica.org/abstract-submission"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href={GUIDELINES_URL}
                 className="px-4 py-2 text-gray-700 hover:bg-primary-50 rounded-lg transition-colors font-medium"
+                onClick={() => setMenuOpen(false)}
               >
                 Guidelines
-              </a>
+              </Link>
               {user.isSuperAdmin || user.isStaff ? (
                 <>
                   <Link

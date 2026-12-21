@@ -3,8 +3,8 @@ import './globals.css'
 import SessionExpiredModal from '@/components/SessionExpiredModal'
 
 export const metadata: Metadata = {
-  title: 'MedEd Africa Conference Abstract Submission',
-  description: 'Submit and review conference abstracts',
+  title: 'MedEdAfrica 2027 Abstract Submission',
+  description: 'Submit your abstract to MedEdAfrica 2027, 12–14 July 2027, Windhoek, Namibia',
 }
 
 export default function RootLayout({
