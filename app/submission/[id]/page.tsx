@@ -1,5 +1,6 @@
 'use client'
 
+import { presentationTypeLabel, submissionWording } from '@/lib/submission'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -277,11 +278,11 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
                 <div>
                   <label className="text-sm font-medium text-gray-700">Presentation Type</label>
-                  <p className="text-gray-900 mt-1">{abstract.presentationType}</p>
+                  <p className="text-gray-900 mt-1">{presentationTypeLabel(abstract.presentationType)}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Abstract Body</label>
+                  <label className="text-sm font-medium text-gray-700">{submissionWording(abstract.presentationType).body}</label>
                   <div
                     className="mt-2 prose max-w-none"
                     dangerouslySetInnerHTML={{ __html: abstract.abstractBody }}
@@ -289,7 +290,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Author Information</label>
+                  <label className="text-sm font-medium text-gray-700">{submissionWording(abstract.presentationType).contributor} Information</label>
                   <p className="text-gray-900 mt-1 whitespace-pre-line">{abstract.authorInformation}</p>
                 </div>
               </div>
@@ -297,7 +298,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
             {/* Presenter Information */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Presenter Information</h2>
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">{submissionWording(abstract.presentationType).person} Information</h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>

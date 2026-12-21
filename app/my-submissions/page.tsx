@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { abstractsApi } from '@/lib/api'
 import type { Abstract, User } from '@/lib/types'
 import AppLayout from '@/components/AppLayout'
+import { presentationTypeLabel } from '@/lib/submission'
 
 export default function MySubmissionsPage() {
   const router = useRouter()
@@ -202,7 +203,7 @@ export default function MySubmissionsPage() {
                       <strong>Category:</strong> {abstract.subThemeCategory}
                     </p>
                     <p className="text-sm text-gray-600">
-                      <strong>Type:</strong> {abstract.presentationType}
+                      <strong>Type:</strong> {presentationTypeLabel(abstract.presentationType)}
                     </p>
                   </div>
                   <span
