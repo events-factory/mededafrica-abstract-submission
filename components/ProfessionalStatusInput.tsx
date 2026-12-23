@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { PROFESSIONAL_STATUS_OPTIONS } from '@/lib/submission'
+import { professionalStatusOptions } from '@/lib/submission'
+import { useLanguage } from '@/components/LanguageProvider'
 
 interface ProfessionalStatusInputProps {
-  /** Whose status it is: "Presenter" or "Lead Facilitator" */
-  person: string
+  /** The question, such as "Presenter’s Professional Status" */
+  label: string
   value: string
   onChange: (value: string) => void
 }
@@ -17,11 +18,14 @@ const INPUT_CLASS =
 
 /** A listed status, or "Other" with a text field. The value is always the status itself. */
 export default function ProfessionalStatusInput({
-  person,
+  label,
   value,
   onChange,
 }: ProfessionalStatusInputProps) {
-  const isListed = PROFESSIONAL_STATUS_OPTIONS.some(
+  const { locale, m } = useLanguage()
+  // Labels are translated; the values sent to the API stay in English
+  const options = professionalStatusOptions(locale)
+  const isListed = options.some(
     (option) => option.value === value && value !== OTHER
   )
   const [otherChosen, setOtherChosen] = useState(false)
@@ -34,7 +38,7 @@ export default function ProfessionalStatusInput({
         htmlFor="professionalStatus"
         className="block text-sm font-medium text-gray-700 mb-1"
       >
-        {person}&apos;s Professional Status <span className="text-accent-red">*</span>
+        {label} <span className="text-accent-red">*</span>
       </label>
       <select
         id="professionalStatus"
@@ -47,8 +51,8 @@ export default function ProfessionalStatusInput({
           onChange(choice === OTHER ? '' : choice)
         }}
       >
-        <option value="">Choose</option>
-        {PROFESSIONAL_STATUS_OPTIONS.map((option) => (
+        <option value="">{m.form.choose}</option>
+        {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
@@ -60,15 +64,15 @@ export default function ProfessionalStatusInput({
             htmlFor="professionalStatusOther"
             className="block text-sm font-medium text-gray-700 mb-1"
           >
-            Please specify <span className="text-accent-red">*</span>
+            {m.form.otherSpecify} <span className="text-accent-red">*</span>
           </label>
           <input
             id="professionalStatusOther"
             type="text"
             required
             pattern=".*\S.*"
-            title={`Enter the ${person.toLowerCase()}'s professional status`}
-            placeholder="e.g. Resident, Nurse, Researcher"
+            title={m.form.fillField(label)}
+            placeholder={m.form.otherPlaceholder}
             className={INPUT_CLASS}
             value={value === OTHER ? '' : value}
             onChange={(e) => {

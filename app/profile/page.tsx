@@ -7,32 +7,14 @@ import { authApi } from '@/lib/api'
 import type { User } from '@/lib/types'
 import AppLayout from '@/components/AppLayout'
 import ChangePasswordModal from '@/components/ChangePasswordModal'
+import { useLanguage } from '@/components/LanguageProvider'
+import { countryOptions } from '@/lib/countries'
 
-const COUNTRIES = [
-  'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia', 'Australia', 'Austria',
-  'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium', 'Belize', 'Benin', 'Bhutan',
-  'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria', 'Burkina Faso', 'Burundi', 'Cabo Verde', 'Cambodia',
-  'Cameroon', 'Canada', 'Central African Republic', 'Chad', 'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica',
-  'Croatia', 'Cuba', 'Cyprus', 'Czech Republic', 'Democratic Republic of the Congo', 'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'East Timor',
-  'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea', 'Eritrea', 'Estonia', 'Eswatini', 'Ethiopia', 'Fiji', 'Finland',
-  'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana', 'Greece', 'Grenada', 'Guatemala', 'Guinea',
-  'Guinea-Bissau', 'Guyana', 'Haiti', 'Honduras', 'Hungary', 'Iceland', 'India', 'Indonesia', 'Iran', 'Iraq',
-  'Ireland', 'Israel', 'Italy', 'Ivory Coast', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kiribati',
-  'Kosovo', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya', 'Liechtenstein',
-  'Lithuania', 'Luxembourg', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta', 'Marshall Islands', 'Mauritania',
-  'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia', 'Montenegro', 'Morocco', 'Mozambique', 'Myanmar',
-  'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand', 'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia',
-  'Norway', 'Oman', 'Pakistan', 'Palau', 'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines',
-  'Poland', 'Portugal', 'Qatar', 'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines', 'Samoa',
-  'San Marino', 'Sao Tome and Principe', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone', 'Singapore', 'Slovakia', 'Slovenia',
-  'Solomon Islands', 'Somalia', 'South Africa', 'South Korea', 'South Sudan', 'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden',
-  'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia',
-  'Turkey', 'Turkmenistan', 'Tuvalu', 'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan',
-  'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
-]
 
 export default function ProfilePage() {
   const router = useRouter()
+  const { locale, m } = useLanguage()
+  const t = m.account.profile
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
@@ -107,11 +89,11 @@ export default function ProfilePage() {
             comments: userData.comments || '',
           })
         } else {
-          setError('Failed to load profile')
+          setError(t.loadFailed)
         }
       }
     } catch (err) {
-      setError('An error occurred while loading your profile')
+      setError(t.loadError)
     } finally {
       setLoading(false)
     }
@@ -136,14 +118,14 @@ export default function ProfilePage() {
       if (response.data) {
         setUser(response.data)
         localStorage.setItem('user', JSON.stringify(response.data))
-        setSuccess('Profile updated successfully!')
+        setSuccess(t.updated)
         setEditing(false)
         setTimeout(() => setSuccess(''), 3000)
       } else {
-        setError(response.message || 'Failed to update profile')
+        setError(response.message || t.updateFailed)
       }
     } catch (err) {
-      setError('An error occurred while updating your profile')
+      setError(t.updateError)
     } finally {
       setSaving(false)
     }
@@ -172,7 +154,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100 flex items-center justify-center">
-        <div className="text-xl text-gray-600">Loading profile...</div>
+        <div className="text-xl text-gray-600">{m.account.loading}</div>
       </div>
     )
   }
@@ -181,12 +163,12 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100 flex items-center justify-center">
         <div className="text-center">
-          <div className="text-accent-red mb-4">Failed to load profile</div>
+          <div className="text-accent-red mb-4">{t.loadFailed}</div>
           <Link
             href="/"
             className="text-primary-500 hover:text-primary-600 font-medium"
           >
-            Return to Home
+            {t.returnHome}
           </Link>
         </div>
       </div>
@@ -205,8 +187,8 @@ export default function ProfilePage() {
               </svg>
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">My Profile</h1>
-              <p className="text-gray-500 text-sm">View and manage your account information</p>
+              <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
+              <p className="text-gray-500 text-sm">{t.subtitle}</p>
             </div>
           </div>
         </div>
@@ -234,14 +216,14 @@ export default function ProfilePage() {
         <div className="bg-white rounded-xl shadow-sm p-8">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-800">
-              Account Information
+              {t.account}
             </h2>
             {!editing && (
               <button
                 onClick={() => setEditing(true)}
                 className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium"
               >
-                Edit Profile
+                {t.edit}
               </button>
             )}
           </div>
@@ -250,7 +232,7 @@ export default function ProfilePage() {
             {/* Email (Read-only) */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email Address
+                {t.email}
               </label>
               <input
                 type="email"
@@ -259,7 +241,7 @@ export default function ProfilePage() {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600 cursor-not-allowed"
               />
               <p className="text-xs text-gray-500 mt-1">
-                Email cannot be changed
+                {t.emailFixed}
               </p>
             </div>
 
@@ -267,7 +249,7 @@ export default function ProfilePage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  First Name <span className="text-accent-red">*</span>
+                  {t.firstName} <span className="text-accent-red">*</span>
                 </label>
                 <input
                   type="text"
@@ -281,7 +263,7 @@ export default function ProfilePage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Last Name <span className="text-accent-red">*</span>
+                  {t.lastName} <span className="text-accent-red">*</span>
                 </label>
                 <input
                   type="text"
@@ -298,7 +280,7 @@ export default function ProfilePage() {
             {/* Phone Number */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Phone Number
+                {t.phone}
               </label>
               <input
                 type="tel"
@@ -313,7 +295,7 @@ export default function ProfilePage() {
             {/* Company Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Company/Institution
+                {t.company}
               </label>
               <input
                 type="text"
@@ -328,7 +310,7 @@ export default function ProfilePage() {
             {/* Address */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Address
+                {t.address}
               </label>
               <input
                 type="text"
@@ -344,7 +326,7 @@ export default function ProfilePage() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  City
+                  {t.city}
                 </label>
                 <input
                   type="text"
@@ -357,7 +339,7 @@ export default function ProfilePage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Country
+                  {t.country}
                 </label>
                 <select
                   name="country"
@@ -366,10 +348,10 @@ export default function ProfilePage() {
                   disabled={!editing}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-600"
                 >
-                  <option value="">Choose</option>
-                  {COUNTRIES.map((country) => (
-                    <option key={country} value={country}>
-                      {country}
+                  <option value="">{t.choose}</option>
+                  {countryOptions(locale).map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -379,7 +361,7 @@ export default function ProfilePage() {
             {/* Event Information */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Event Name
+                {t.eventName}
               </label>
               <input
                 type="text"
@@ -394,7 +376,7 @@ export default function ProfilePage() {
             {/* Expected Attendees */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Expected Attendees
+                {t.attendees}
               </label>
               <input
                 type="number"
@@ -409,7 +391,7 @@ export default function ProfilePage() {
             {/* Needed Services */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Needed Services
+                {t.services}
               </label>
               <textarea
                 name="neededServices"
@@ -424,7 +406,7 @@ export default function ProfilePage() {
             {/* Comments */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Additional Comments
+                {t.comments}
               </label>
               <textarea
                 name="comments"
@@ -440,28 +422,28 @@ export default function ProfilePage() {
             <div className="border-t pt-6">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold text-gray-800">
-                  Account Status
+                  {t.statusTitle}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setPasswordModalOpen(true)}
                   className="px-4 py-2 border border-primary-500 text-primary-500 rounded-lg hover:bg-primary-50 transition-colors font-medium text-sm"
                 >
-                  Change Password
+                  {t.changePassword}
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Account Type
+                    {t.accountType}
                   </label>
                   <div className="px-4 py-2 bg-gray-50 rounded-lg text-gray-900 font-medium">
-                    {user.isStaff ? 'Reviewer' : 'Submitter'}
+                    {user.isStaff ? t.reviewer : t.submitter}
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Status
+                    {t.status}
                   </label>
                   <div className="px-4 py-2 bg-gray-50 rounded-lg">
                     <span
@@ -471,7 +453,7 @@ export default function ProfilePage() {
                           : 'bg-accent-red/20 text-red-800'
                       }`}
                     >
-                      {user.isActive ? 'Active' : 'Inactive'}
+                      {user.isActive ? t.active : t.inactive}
                     </span>
                   </div>
                 </div>
@@ -486,7 +468,7 @@ export default function ProfilePage() {
                   disabled={saving}
                   className="px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {saving ? 'Saving...' : 'Save Changes'}
+                  {saving ? t.saving : t.save}
                 </button>
                 <button
                   type="button"
@@ -494,7 +476,7 @@ export default function ProfilePage() {
                   disabled={saving}
                   className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-semibold disabled:opacity-50"
                 >
-                  Cancel
+                  {m.account.cancel}
                 </button>
               </div>
             )}

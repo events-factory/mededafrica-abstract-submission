@@ -5,29 +5,36 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { abstractsApi } from '@/lib/api'
-import Header from '@/components/Header'
-import Footer from '@/components/Footer'
+import AppLayout from '@/components/AppLayout'
 import AuthorsInput from '@/components/AuthorsInput'
 import ProfessionalStatusInput from '@/components/ProfessionalStatusInput'
+import { useLanguage } from '@/components/LanguageProvider'
+import { countryOptions } from '@/lib/countries'
+import { typeWording } from '@/lib/i18n/messages'
 import {
-  COUNTRIES,
-  GENDER_OPTIONS,
   GUIDELINES_URL,
   MAX_ABSTRACT_WORDS,
   MAX_TITLE_WORDS,
-  PRESENTATION_TYPES,
   SUBMISSION_DEADLINE,
   SUB_THEMES,
-  SUB_THEME_OPTIONS,
-  submissionWording,
+  joinExamples,
+  subThemeText,
+  genderOptions,
+  presentationTypes,
+  subThemeOptions,
 } from '@/lib/submission'
 
 // Dynamically import the RichTextEditor to avoid SSR issues
 const RichTextEditor = dynamic(() => import('@/components/RichTextEditor'), {
   ssr: false,
-  loading: () => <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">Loading editor...</div>,
+  loading: () => <EditorLoading />,
 })
 
+
+function EditorLoading() {
+  const { m } = useLanguage()
+  return <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">{m.form.loadingEditor}</div>
+}
 
 function isSubmissionClosed() {
   return new Date() >= SUBMISSION_DEADLINE
@@ -35,6 +42,7 @@ function isSubmissionClosed() {
 
 export default function SubmitAbstractPage() {
   const router = useRouter()
+  const { locale, m } = useLanguage()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
@@ -106,7 +114,7 @@ export default function SubmitAbstractPage() {
     return words.length
   }
 
-  const wording = submissionWording(formData.presentationType)
+  const wording = typeWording(m, formData.presentationType)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -116,7 +124,7 @@ export default function SubmitAbstractPage() {
     // Validate title word count
     const titleWords = countWords(formData.title)
     if (titleWords > MAX_TITLE_WORDS) {
-      setError(`Title must be maximum ${MAX_TITLE_WORDS} words`)
+      setError(m.form.titleTooLong(MAX_TITLE_WORDS))
       return
     }
 
@@ -124,25 +132,25 @@ export default function SubmitAbstractPage() {
     const plainText = formData.abstractBody.replace(/<[^>]*>/g, ' ').trim()
     const bodyWords = countWords(plainText)
     if (bodyWords > MAX_ABSTRACT_WORDS) {
-      setError(`${wording.body} must be maximum ${MAX_ABSTRACT_WORDS} words`)
+      setError(wording.bodyTooLong(MAX_ABSTRACT_WORDS))
       return
     }
 
     // Validate required fields have valid enum values
     if (!formData.subThemeCategory) {
-      setError('Please select a sub-theme category')
+      setError(m.form.selectSubTheme)
       return
     }
     if (!formData.presentationType) {
-      setError('Please select a presentation type')
+      setError(m.form.selectType)
       return
     }
     if (!formData.presenterGender) {
-      setError('Please select a gender')
+      setError(m.form.selectGender)
       return
     }
     if (!formData.professionalStatus.trim()) {
-      setError(`Please enter the ${wording.person.toLowerCase()}'s professional status`)
+      setError(wording.person.statusMissing)
       return
     }
 
@@ -171,10 +179,10 @@ export default function SubmitAbstractPage() {
           router.push('/submit/success')
         }, 2000)
       } else {
-        setError(response.message || 'Submission failed')
+        setError(response.message || m.form.submitFailed)
       }
     } catch (err) {
-      setError('An error occurred. Please try again.')
+      setError(m.form.genericError)
     } finally {
       setLoading(false)
     }
@@ -183,26 +191,24 @@ export default function SubmitAbstractPage() {
   const selectedSubTheme = SUB_THEMES.find(({ name }) => name === formData.subThemeCategory)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100 flex flex-col">
-      <Header />
-      <div className="flex-1 px-4 pb-8">
+    <AppLayout>
+      <div className="px-4 py-6">
         <div className="max-w-4xl mx-auto">
           {/* Page Header */}
-          <div className="bg-white rounded-lg shadow-md p-6 my-6">
-            <h1 className="text-3xl font-bold text-primary-700">Submit Your Abstract</h1>
+          <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h1 className="text-3xl font-bold text-primary-700">{m.form.submitTitle}</h1>
             <p className="text-gray-600 mt-1">
-              MedEdAfrica 2027 · 12–14 July 2027 · Windhoek, Namibia
+              {m.form.submitSubtitle}
             </p>
             <p className="text-sm text-gray-600 mt-3">
-              Submissions close on 1 March 2027 at 23:59 CAT. You can submit as many
-              abstracts as you want, but each presenter can present only two.{' '}
+              {m.form.submitIntro}{' '}
               <a
                 href={GUIDELINES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary-600 underline hover:text-primary-700"
               >
-                Read the submission guidelines
+                {m.form.readGuidelines}
               </a>
             </p>
           </div>
@@ -217,10 +223,9 @@ export default function SubmitAbstractPage() {
                   </svg>
                 </div>
               </div>
-              <h2 className="text-2xl font-bold text-gray-800 mb-2">Abstract Submissions Are Closed</h2>
+              <h2 className="text-2xl font-bold text-gray-800 mb-2">{m.form.closedTitle}</h2>
               <p className="text-gray-600 max-w-md mx-auto">
-                The submission window has ended. Thank you for your interest in the MedEdAfrica Conference.
-                If you believe this is an error, please contact the organizing committee.
+                {m.form.closedText}
               </p>
             </div>
           )}
@@ -236,22 +241,22 @@ export default function SubmitAbstractPage() {
 
           {success && (
             <div className="mb-6 p-4 bg-accent-green/20 border border-accent-green text-green-800 rounded-lg">
-              Abstract submitted successfully! Redirecting...
+              {m.form.submitted}
             </div>
           )}
 
           <p className="text-sm text-gray-500 mb-6">
-            <span className="text-accent-red">*</span> Indicates required question
+            <span className="text-accent-red">*</span> {m.form.requiredQuestion}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Sub-Theme Category */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Sub-Theme Category <span className="text-accent-red">*</span>
+                {m.form.subTheme} <span className="text-accent-red">*</span>
               </label>
               <p className="text-sm text-gray-500 italic mb-2">
-                Select the sub-theme most relevant to your abstract
+                {m.form.subThemeHint}
               </p>
               <select
                 name="subThemeCategory"
@@ -260,8 +265,8 @@ export default function SubmitAbstractPage() {
                 value={formData.subThemeCategory}
                 onChange={handleInputChange}
               >
-                <option value="">Choose</option>
-                {SUB_THEME_OPTIONS.map((category) => (
+                <option value="">{m.form.choose}</option>
+                {subThemeOptions(locale).map((category) => (
                   <option key={category.value} value={category.value}>
                     {category.label}
                   </option>
@@ -269,7 +274,8 @@ export default function SubmitAbstractPage() {
               </select>
               {selectedSubTheme && (
                 <p className="text-sm text-gray-500 mt-2">
-                  <span className="font-medium">Examples of what fits:</span> {selectedSubTheme.examples}
+                  <span className="font-medium">{m.form.examples}</span>{' '}
+                  {joinExamples(subThemeText(selectedSubTheme, locale).examples, locale)}
                 </p>
               )}
             </div>
@@ -277,7 +283,7 @@ export default function SubmitAbstractPage() {
             {/* Type of presentation */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Type of presentation <span className="text-accent-red">*</span>
+                {m.form.presentationType} <span className="text-accent-red">*</span>
               </label>
               <select
                 name="presentationType"
@@ -286,8 +292,8 @@ export default function SubmitAbstractPage() {
                 value={formData.presentationType}
                 onChange={handleInputChange}
               >
-                <option value="">Choose</option>
-                {PRESENTATION_TYPES.map((type) => (
+                <option value="">{m.form.choose}</option>
+                {presentationTypes(locale).map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>
@@ -300,32 +306,31 @@ export default function SubmitAbstractPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 {wording.title} <span className="text-accent-red">*</span>
               </label>
-              <p className="text-sm text-gray-500 italic mb-2">Maximum {MAX_TITLE_WORDS} words, no abbreviations</p>
+              <p className="text-sm text-gray-500 italic mb-2">{m.form.titleHint(MAX_TITLE_WORDS)}</p>
               <input
                 type="text"
                 name="title"
                 required
-                placeholder="Your answer"
+                placeholder={m.form.yourAnswer}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 value={formData.title}
                 onChange={handleInputChange}
               />
               <p className="text-xs text-gray-500 mt-1">
-                Words: {countWords(formData.title)} / {MAX_TITLE_WORDS}
+                {m.form.words(countWords(formData.title), MAX_TITLE_WORDS)}
               </p>
             </div>
 
             {/* Author Information */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.contributor} Information <span className="text-accent-red">*</span>
+                {wording.contributors.heading} <span className="text-accent-red">*</span>
               </label>
               <p className="text-sm text-gray-500 italic mb-2">
-                Give the details of every {wording.contributor.toLowerCase()}. Use &ldquo;Add another{' '}
-                {wording.contributor.toLowerCase()}&rdquo; to add as many as you need.
+                {wording.contributors.hint}
               </p>
               <AuthorsInput
-                contributor={wording.contributor}
+                wording={wording.contributors}
                 key={formKey}
                 value={formData.authorInformation}
                 onChange={(authorInformation) =>
@@ -337,13 +342,13 @@ export default function SubmitAbstractPage() {
             {/* Presenter's Full Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Full Name <span className="text-accent-red">*</span>
+                {wording.person.fullName} <span className="text-accent-red">*</span>
               </label>
               <input
                 type="text"
                 name="presenterFullName"
                 required
-                placeholder="Your answer"
+                placeholder={m.form.yourAnswer}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 value={formData.presenterFullName}
                 onChange={handleInputChange}
@@ -353,13 +358,13 @@ export default function SubmitAbstractPage() {
             {/* Presenter's Email Address */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Email Address <span className="text-accent-red">*</span>
+                {wording.person.email} <span className="text-accent-red">*</span>
               </label>
               <input
                 type="email"
                 name="presenterEmail"
                 required
-                placeholder="Your answer"
+                placeholder={m.form.yourAnswer}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 value={formData.presenterEmail}
                 onChange={handleInputChange}
@@ -369,13 +374,13 @@ export default function SubmitAbstractPage() {
             {/* Presenter's Phone Number */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Phone Number <span className="text-accent-red">*</span>
+                {wording.person.phone} <span className="text-accent-red">*</span>
               </label>
               <input
                 type="tel"
                 name="presenterPhone"
                 required
-                placeholder="Your answer"
+                placeholder={m.form.yourAnswer}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 value={formData.presenterPhone}
                 onChange={handleInputChange}
@@ -385,13 +390,13 @@ export default function SubmitAbstractPage() {
             {/* Presenter's Affiliated Institution */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Affiliated Institution <span className="text-accent-red">*</span>
+                {wording.person.institution} <span className="text-accent-red">*</span>
               </label>
               <input
                 type="text"
                 name="presenterInstitution"
                 required
-                placeholder="Your answer"
+                placeholder={m.form.yourAnswer}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 value={formData.presenterInstitution}
                 onChange={handleInputChange}
@@ -401,7 +406,7 @@ export default function SubmitAbstractPage() {
             {/* Country of the Presenter's Affiliated Institution */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Country of the {wording.person}&apos;s Affiliated Institution{' '}
+                {wording.person.country}{' '}
                 <span className="text-accent-red">*</span>
               </label>
               <select
@@ -411,10 +416,10 @@ export default function SubmitAbstractPage() {
                 value={formData.presenterCountry}
                 onChange={handleInputChange}
               >
-                <option value="">Choose</option>
-                {COUNTRIES.map((country) => (
-                  <option key={country} value={country}>
-                    {country}
+                <option value="">{m.form.choose}</option>
+                {countryOptions(locale).map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
                   </option>
                 ))}
               </select>
@@ -423,7 +428,7 @@ export default function SubmitAbstractPage() {
             {/* Presenter's Gender */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Gender <span className="text-accent-red">*</span>
+                {wording.person.gender} <span className="text-accent-red">*</span>
               </label>
               <select
                 name="presenterGender"
@@ -432,8 +437,8 @@ export default function SubmitAbstractPage() {
                 value={formData.presenterGender}
                 onChange={handleInputChange}
               >
-                <option value="">Choose</option>
-                {GENDER_OPTIONS.map((option) => (
+                <option value="">{m.form.choose}</option>
+                {genderOptions(locale).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
@@ -444,7 +449,7 @@ export default function SubmitAbstractPage() {
             {/* Professional Status */}
             <ProfessionalStatusInput
               key={`status-${formKey}`}
-              person={wording.person}
+              label={wording.person.status}
               value={formData.professionalStatus}
               onChange={(professionalStatus) =>
                 setFormData((prev) => ({ ...prev, professionalStatus }))
@@ -454,13 +459,12 @@ export default function SubmitAbstractPage() {
             {/* Optional: Dean contact */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Optional: Please provide the email address and contact details of the Dean of School
-                of Medicine or Provost at your University so we can invite them to the conference.
+                {m.form.deanSubmit}
               </label>
               <textarea
                 name="deanContact"
                 rows={3}
-                placeholder="Your answer"
+                placeholder={m.form.yourAnswer}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 value={formData.deanContact}
                 onChange={handleInputChange}
@@ -473,7 +477,7 @@ export default function SubmitAbstractPage() {
                 {wording.body} <span className="text-accent-red">*</span>
               </label>
               <p className="text-sm text-gray-500 italic mb-2">
-                Maximum {MAX_ABSTRACT_WORDS} words. {wording.bodyHint}
+                {m.form.maxWords(MAX_ABSTRACT_WORDS)} {wording.bodyHint}
               </p>
               <RichTextEditor
                 value={formData.abstractBody}
@@ -490,12 +494,12 @@ export default function SubmitAbstractPage() {
                 disabled={loading}
                 className="px-8 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'Submitting...' : 'Submit'}
+                {loading ? m.form.submitting : m.form.submit}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  if (confirm('Are you sure you want to clear the form?')) {
+                  if (confirm(m.form.confirmClear)) {
                     setFormKey((key) => key + 1)
                     setFormData({
                       subThemeCategory: '',
@@ -516,7 +520,7 @@ export default function SubmitAbstractPage() {
                 }}
                 className="px-8 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-semibold"
               >
-                Clear form
+                {m.form.clear}
               </button>
             </div>
           </form>
@@ -524,7 +528,6 @@ export default function SubmitAbstractPage() {
         )}
         </div>
       </div>
-      <Footer />
-    </div>
+    </AppLayout>
   )
 }

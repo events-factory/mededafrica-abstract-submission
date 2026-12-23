@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useLanguage } from '@/components/LanguageProvider';
 
 interface Option {
   id: number;
   contentEnglish: string;
+  contentFrench?: string;
 }
 
 interface SearchableSelectProps {
@@ -23,11 +25,15 @@ export default function SearchableSelect({
   value,
   onChange,
   options,
-  placeholder = 'Select...',
+  placeholder,
   required = false,
   hasError = false,
   className = '',
 }: SearchableSelectProps) {
+  const { locale, m } = useLanguage();
+  // The English text stays the value that is matched and sent; French is only what is shown.
+  const label = (option: Option) =>
+    locale === 'fr' && option.contentFrench?.trim() ? option.contentFrench : option.contentEnglish;
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -37,12 +43,12 @@ export default function SearchableSelect({
 
   // Filter options based on search term
   const filteredOptions = options.filter((option) =>
-    option.contentEnglish.toLowerCase().includes(searchTerm.toLowerCase())
+    label(option).toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // Get display value
   const selectedOption = options.find((opt) => opt.contentEnglish === value);
-  const displayValue = selectedOption?.contentEnglish || '';
+  const displayValue = selectedOption ? label(selectedOption) : '';
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -157,7 +163,7 @@ export default function SearchableSelect({
       >
         <div className="flex items-center justify-between">
           <span className={displayValue ? 'text-gray-900' : 'text-gray-400'}>
-            {displayValue || placeholder}
+            {displayValue || placeholder || m.registration.form.select}
           </span>
           <div className="flex items-center gap-1">
             {value && (
@@ -212,7 +218,7 @@ export default function SearchableSelect({
                   setHighlightedIndex(0);
                 }}
                 onKeyDown={handleKeyDown}
-                placeholder="Search..."
+                placeholder={m.registration.form.search}
                 className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
               />
             </div>
@@ -240,7 +246,7 @@ export default function SearchableSelect({
                   aria-selected={value === option.contentEnglish}
                 >
                   <div className="flex items-center justify-between">
-                    <span>{option.contentEnglish}</span>
+                    <span>{label(option)}</span>
                     {value === option.contentEnglish && (
                       <svg className="w-5 h-5 text-primary-600" fill="currentColor" viewBox="0 0 20 20">
                         <path
@@ -255,7 +261,7 @@ export default function SearchableSelect({
               ))
             ) : (
               <div className="px-4 py-3 text-center text-gray-500 text-sm">
-                No options found
+                {m.registration.form.noOptions}
               </div>
             )}
           </div>

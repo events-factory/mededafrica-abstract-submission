@@ -6,11 +6,13 @@ import Link from 'next/link';
 import { authApi } from '@/lib/api';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { useLanguage } from '@/components/LanguageProvider';
 
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token') ?? '';
+  const t = useLanguage().m.auth;
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -25,11 +27,11 @@ function ResetPasswordForm() {
     setError('');
 
     if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters.');
+      setError(t.reset.tooShort);
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t.reset.mismatch);
       return;
     }
 
@@ -42,10 +44,10 @@ function ResetPasswordForm() {
         setSuccess(true);
         setTimeout(() => router.push('/auth/login'), 2500);
       } else {
-        setError(response.message || 'Failed to reset password.');
+        setError(response.message || t.reset.failed);
       }
     } catch {
-      setError('An error occurred. Please try again.');
+      setError(t.genericError);
     } finally {
       setLoading(false);
     }
@@ -70,26 +72,26 @@ function ResetPasswordForm() {
         <div className="max-w-md w-full">
           <div className="bg-white rounded-lg shadow-xl p-8">
             <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold text-primary-700 mb-2">Reset Password</h1>
-              <p className="text-gray-600">Enter your new password below.</p>
+              <h1 className="text-3xl font-bold text-primary-700 mb-2">{t.reset.title}</h1>
+              <p className="text-gray-600">{t.reset.subtitle}</p>
             </div>
 
             {!token && (
               <div className="p-3 bg-accent-red/10 border border-accent-red text-accent-red rounded-lg text-sm mb-4">
-                Invalid or missing reset token. Please request a new reset link.
+                {t.reset.invalidToken}
               </div>
             )}
 
             {success ? (
               <div className="text-center space-y-4">
                 <div className="p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg text-sm">
-                  Password reset successfully! Redirecting to sign in...
+                  {t.reset.done}
                 </div>
                 <Link
                   href="/auth/login"
                   className="block w-full py-3 rounded-lg font-semibold text-white text-center bg-primary-500 hover:bg-primary-600 transition-colors"
                 >
-                  Sign In
+                  {t.reset.signIn}
                 </Link>
               </div>
             ) : (
@@ -103,7 +105,7 @@ function ResetPasswordForm() {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      New Password
+                      {t.reset.newPassword}
                     </label>
                     <div className="relative">
                       <input
@@ -113,11 +115,12 @@ function ResetPasswordForm() {
                         className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-50 disabled:cursor-not-allowed"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="At least 8 characters"
+                        placeholder={t.reset.newPlaceholder}
                       />
                       <button
                         type="button"
                         onClick={() => setShowNew(!showNew)}
+                        aria-label={showNew ? t.reset.hide : t.reset.show}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
                       >
                         <EyeIcon open={showNew} />
@@ -127,7 +130,7 @@ function ResetPasswordForm() {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Confirm New Password
+                      {t.reset.confirm}
                     </label>
                     <div className="relative">
                       <input
@@ -137,11 +140,12 @@ function ResetPasswordForm() {
                         className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-50 disabled:cursor-not-allowed"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Repeat new password"
+                        placeholder={t.reset.confirmPlaceholder}
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirm(!showConfirm)}
+                        aria-label={showConfirm ? t.reset.hide : t.reset.show}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
                       >
                         <EyeIcon open={showConfirm} />
@@ -154,13 +158,13 @@ function ResetPasswordForm() {
                     disabled={!token || loading}
                     className="w-full py-3 rounded-lg font-semibold text-white transition-colors bg-primary-500 hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {loading ? 'Resetting...' : 'Reset Password'}
+                    {loading ? t.reset.submitting : t.reset.submit}
                   </button>
                 </form>
 
                 <div className="mt-6 text-center">
                   <Link href="/auth/forgot-password" className="text-sm text-gray-500 hover:text-gray-700">
-                    Request a new reset link
+                    {t.reset.requestNew}
                   </Link>
                 </div>
               </>
@@ -173,9 +177,13 @@ function ResetPasswordForm() {
   );
 }
 
+function Loading() {
+  return <div>{useLanguage().m.auth.loading}</div>;
+}
+
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<Loading />}>
       <ResetPasswordForm />
     </Suspense>
   );

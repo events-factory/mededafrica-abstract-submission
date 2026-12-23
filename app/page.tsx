@@ -5,16 +5,21 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import type { User } from '@/lib/types';
+import { useLanguage } from '@/components/LanguageProvider';
 import {
   CONTACT_EMAIL,
   GUIDELINES_URL,
-  KEY_DATES,
   MAX_ABSTRACT_WORDS,
   MAX_TITLE_WORDS,
   SUB_THEMES,
+  keyDates,
+  joinExamples,
+  subThemeText,
 } from '@/lib/submission';
 
 export default function Home() {
+  const { locale, m } = useLanguage();
+  const t = m.home;
   const [user, setUser] = useState<User | null>(null);
   const [welcomeToast, setWelcomeToast] = useState<User | null>(null);
 
@@ -44,15 +49,15 @@ export default function Home() {
 
   const isReviewer = Boolean(user && (user.isSuperAdmin || user.isStaff));
   const primaryAction = !user
-    ? { href: '/auth/register', label: 'Create an account to submit' }
+    ? { href: '/auth/register', label: t.createAccount }
     : isReviewer
-    ? { href: '/dashboard', label: 'Go to Dashboard' }
-    : { href: '/submit', label: 'Submit an abstract' };
+    ? { href: '/dashboard', label: t.dashboard }
+    : { href: '/submit', label: t.submit };
   const secondaryAction = !user
-    ? { href: '/auth/login', label: 'Sign in' }
+    ? { href: '/auth/login', label: t.signIn }
     : isReviewer
-    ? { href: '/participants', label: 'Participants' }
-    : { href: '/my-submissions', label: 'My Submissions' };
+    ? { href: '/participants', label: t.participants }
+    : { href: '/my-submissions', label: t.mySubmissions };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-primary-50 to-primary-100">
@@ -64,15 +69,15 @@ export default function Home() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900">
-                Welcome back, {welcomeToast.firstName} {welcomeToast.lastName}
+                {t.welcomeBack(`${welcomeToast.firstName} ${welcomeToast.lastName}`)}
               </p>
               <p className="text-xs text-gray-500 truncate">
-                Signed in as {welcomeToast.email}
+                {t.signedInAs(welcomeToast.email)}
               </p>
             </div>
             <button
               onClick={() => setWelcomeToast(null)}
-              aria-label="Dismiss"
+              aria-label={t.dismiss}
               className="text-gray-400 hover:text-gray-600 transition-colors shrink-0"
             >
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -91,15 +96,15 @@ export default function Home() {
         <div className="max-w-5xl mx-auto">
           <section className="text-center mb-12">
             <p className="text-lg font-semibold text-primary-500 mb-3">
-              MedEdAfrica 2027 · Call for Abstracts
+              {t.eyebrow}
             </p>
             <h1 className="text-4xl md:text-5xl font-bold text-primary-700 mb-4">
-              Driving Ethics, Research, Collaboration, and Impact in Medical Education
+              {t.theme}
             </h1>
             <p className="text-lg md:text-xl text-primary-600 mb-8">
-              12–14 July 2027 | Windhoek, Namibia
+              {t.datePlace}
               <br />
-              Co-hosted with the University of Namibia (UNAM)
+              {t.cohost}
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-3">
               <Link
@@ -118,9 +123,9 @@ export default function Home() {
           </section>
 
           <section className="bg-white rounded-lg shadow-md p-6 md:p-8 mb-8">
-            <h2 className="text-2xl font-bold text-primary-700 mb-4">Key dates</h2>
+            <h2 className="text-2xl font-bold text-primary-700 mb-4">{t.keyDates}</h2>
             <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {KEY_DATES.map(({ step, date }) => (
+              {keyDates(locale).map(({ step, date }) => (
                 <div key={step} className="border-l-4 border-accent-green pl-4">
                   <dt className="text-sm text-gray-600">{step}</dt>
                   <dd className="font-semibold text-gray-900">{date}</dd>
@@ -130,40 +135,38 @@ export default function Home() {
           </section>
 
           <section className="bg-white rounded-lg shadow-md p-6 md:p-8 mb-8">
-            <h2 className="text-2xl font-bold text-primary-700 mb-2">Sub-themes</h2>
-            <p className="text-gray-600 mb-6">Every abstract must name one of these four sub-themes.</p>
+            <h2 className="text-2xl font-bold text-primary-700 mb-2">{t.subThemes}</h2>
+            <p className="text-gray-600 mb-6">{t.subThemesIntro}</p>
             <ol className="grid md:grid-cols-2 gap-x-8 gap-y-6">
-              {SUB_THEMES.map(({ name, examples }, index) => (
-                <li key={name}>
-                  <h3 className="font-semibold text-gray-900 mb-1">
-                    {index + 1}. {name}
-                  </h3>
-                  <p className="text-sm text-gray-600">{examples}</p>
-                </li>
-              ))}
+              {SUB_THEMES.map((subTheme, index) => {
+                const { name, examples } = subThemeText(subTheme, locale);
+                return (
+                  <li key={subTheme.name}>
+                    <h3 className="font-semibold text-gray-900 mb-1">
+                      {index + 1}. {name}
+                    </h3>
+                    <p className="text-sm text-gray-600 first-letter:uppercase">{joinExamples(examples, locale)}</p>
+                  </li>
+                );
+              })}
             </ol>
           </section>
 
           <section className="bg-white rounded-lg shadow-md p-6 md:p-8">
-            <h2 className="text-2xl font-bold text-primary-700 mb-4">Before you submit</h2>
+            <h2 className="text-2xl font-bold text-primary-700 mb-4">{t.beforeYouSubmit}</h2>
             <ul className="list-disc pl-5 space-y-2 text-gray-700 mb-6">
-              <li>
-                Write in English or French, up to {MAX_ABSTRACT_WORDS} words, with no tables, figures or references.
-              </li>
-              <li>Keep the title to {MAX_TITLE_WORDS} words, with no abbreviations.</li>
-              <li>State whether you prefer an oral abstract presentation, a poster abstract presentation or a workshop.</li>
-              <li>Have every author&apos;s name, institution and country ready.</li>
-              <li>Submit as many abstracts as you want, but each presenter can present only two.</li>
-              <li>Abstracts must not have been presented at another conference.</li>
+              {t.checklist(MAX_ABSTRACT_WORDS, MAX_TITLE_WORDS).map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
             <Link
               href={GUIDELINES_URL}
               className="text-primary-600 font-semibold underline hover:text-primary-700"
             >
-              Read the full submission guidelines
+              {t.readGuidelines}
             </Link>
             <p className="text-gray-700 mt-6">
-              Questions? Contact{' '}
+              {t.questions}{' '}
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="text-primary-600 underline hover:text-primary-700"

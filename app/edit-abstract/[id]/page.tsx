@@ -6,30 +6,35 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { abstractsApi } from '@/lib/api'
 import type { Abstract } from '@/lib/types'
-import Header from '@/components/Header'
-import Footer from '@/components/Footer'
+import AppLayout from '@/components/AppLayout'
 import AuthorsInput from '@/components/AuthorsInput'
 import ProfessionalStatusInput from '@/components/ProfessionalStatusInput'
+import { useLanguage } from '@/components/LanguageProvider'
+import { countryOptions } from '@/lib/countries'
+import { typeWording } from '@/lib/i18n/messages'
 import {
-  COUNTRIES,
-  GENDER_OPTIONS,
   MAX_ABSTRACT_WORDS,
   MAX_TITLE_WORDS,
-  PRESENTATION_TYPES,
-  SUB_THEME_OPTIONS,
-  submissionWording,
+  genderOptions,
+  presentationTypes,
+  subThemeOptions,
   withSavedValue,
 } from '@/lib/submission'
 
 // Dynamically import the RichTextEditor to avoid SSR issues
 const RichTextEditor = dynamic(() => import('@/components/RichTextEditor'), {
   ssr: false,
-  loading: () => <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">Loading editor...</div>,
+  loading: () => <EditorLoading />,
 })
 
+function EditorLoading() {
+  const { m } = useLanguage()
+  return <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">{m.form.loadingEditor}</div>
+}
 
 export default function EditAbstractPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
+  const { locale, m } = useLanguage()
   const [abstractId, setAbstractId] = useState<string>('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -112,13 +117,15 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
         // User must be the owner or co-author
         // For now, we'll check if they're the owner (co-author check would require fetching co-authors)
         if (abstractData.submittedBy !== currentUser.email) {
-          setError('You can only edit abstracts you submitted or co-author')
+          setError(m.form.notOwner)
           return
         }
 
         // Cannot edit if approved or rejected
         if (abstractData.status === 'approved' || abstractData.status === 'rejected') {
-          setError(`Cannot edit an abstract that has been ${abstractData.status}`)
+          setError(
+            abstractData.status === 'approved' ? m.form.cannotEditApproved : m.form.cannotEditRejected
+          )
           return
         }
 
@@ -139,10 +146,10 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
           abstractBody: abstractData.abstractBody,
         })
       } else {
-        setError('Failed to load abstract')
+        setError(m.form.loadFailed)
       }
     } catch (err) {
-      setError('An error occurred while loading the abstract')
+      setError(m.form.loadError)
     } finally {
       setLoading(false)
     }
@@ -162,7 +169,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
     return words.length
   }
 
-  const wording = submissionWording(formData.presentationType)
+  const wording = typeWording(m, formData.presentationType)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -172,7 +179,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
     // Validate title word count
     const titleWords = countWords(formData.title)
     if (titleWords > MAX_TITLE_WORDS) {
-      setError(`Title must be maximum ${MAX_TITLE_WORDS} words`)
+      setError(m.form.titleTooLong(MAX_TITLE_WORDS))
       return
     }
 
@@ -180,15 +187,15 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
     const plainText = formData.abstractBody.replace(/<[^>]*>/g, ' ').trim()
     const bodyWords = countWords(plainText)
     if (bodyWords > MAX_ABSTRACT_WORDS) {
-      setError(`${wording.body} must be maximum ${MAX_ABSTRACT_WORDS} words`)
+      setError(wording.bodyTooLong(MAX_ABSTRACT_WORDS))
       return
     }
     if (!formData.presenterGender) {
-      setError('Please select a gender')
+      setError(m.form.selectGender)
       return
     }
     if (!formData.professionalStatus.trim()) {
-      setError(`Please enter the ${wording.person.toLowerCase()}'s professional status`)
+      setError(wording.person.statusMissing)
       return
     }
 
@@ -204,10 +211,10 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
           router.push(`/submission/${abstractId}`)
         }, 2000)
       } else {
-        setError(response.message || 'Update failed')
+        setError(response.message || m.form.updateFailed)
       }
     } catch (err) {
-      setError('An error occurred. Please try again.')
+      setError(m.form.genericError)
     } finally {
       setSaving(false)
     }
@@ -216,15 +223,14 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100 flex items-center justify-center">
-        <div className="text-xl text-gray-600">Loading abstract...</div>
+        <div className="text-xl text-gray-600">{m.form.loadingAbstract}</div>
       </div>
     )
   }
 
   if (error && !abstract) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100">
-        <Header />
+      <AppLayout>
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="bg-white rounded-lg shadow-md p-8 text-center">
             <div className="text-accent-red mb-4 text-lg font-semibold">{error}</div>
@@ -232,31 +238,30 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
               href="/my-submissions"
               className="inline-block px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium"
             >
-              Back to My Submissions
+              {m.form.backToSubmissions}
             </Link>
           </div>
         </div>
-        <Footer />
-      </div>
+      </AppLayout>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-primary-100">
-      <Header />
+    <AppLayout>
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
           <div className="flex justify-between items-start">
             <div>
-              <h1 className="text-3xl font-bold text-primary-700">Edit Abstract</h1>
+              <h1 className="text-3xl font-bold text-primary-700">{m.form.editTitle}</h1>
               <p className="text-gray-600 mt-1">
-                Update your abstract submission
+                {m.form.editSubtitle}
               </p>
               {abstract && (
                 <div className="mt-2">
                   <span className="text-sm text-gray-500">
-                    Status: <span className="font-semibold">{abstract.status}</span>
+                    {m.form.status}{' '}
+                    <span className="font-semibold">{m.form.statuses[abstract.status] ?? abstract.status}</span>
                   </span>
                 </div>
               )}
@@ -265,7 +270,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
               href={`/submission/${abstractId}`}
               className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
             >
-              Cancel
+              {m.form.cancel}
             </Link>
           </div>
         </div>
@@ -279,10 +284,10 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
               </svg>
               <div>
                 <h3 className="text-sm font-semibold text-yellow-800 mb-1">
-                  Reviewer Requested More Information
+                  {m.form.moreInfoTitle}
                 </h3>
                 <p className="text-sm text-yellow-700">
-                  Please check the reviewer comments and update your abstract accordingly.
+                  {m.form.moreInfoText}
                 </p>
               </div>
             </div>
@@ -299,19 +304,19 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
 
           {success && (
             <div className="mb-6 p-4 bg-accent-green/20 border border-accent-green text-green-800 rounded-lg">
-              Abstract updated successfully! Redirecting...
+              {m.form.updated}
             </div>
           )}
 
           <p className="text-sm text-gray-500 mb-6">
-            <span className="text-accent-red">*</span> Indicates required field
+            <span className="text-accent-red">*</span> {m.form.requiredField}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Sub-Theme Category */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Sub-Theme Category <span className="text-accent-red">*</span>
+                {m.form.subTheme} <span className="text-accent-red">*</span>
               </label>
               <select
                 name="subThemeCategory"
@@ -320,7 +325,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 value={formData.subThemeCategory}
                 onChange={handleInputChange}
               >
-                {withSavedValue(SUB_THEME_OPTIONS, abstract?.subThemeCategory).map((category) => (
+                {withSavedValue(subThemeOptions(locale), abstract?.subThemeCategory).map((category) => (
                   <option key={category.value} value={category.value}>
                     {category.label}
                   </option>
@@ -331,7 +336,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Type of presentation */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Type of presentation <span className="text-accent-red">*</span>
+                {m.form.presentationType} <span className="text-accent-red">*</span>
               </label>
               <select
                 name="presentationType"
@@ -340,7 +345,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 value={formData.presentationType}
                 onChange={handleInputChange}
               >
-                {withSavedValue(PRESENTATION_TYPES, abstract?.presentationType).map((type) => (
+                {withSavedValue(presentationTypes(locale), abstract?.presentationType).map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>
@@ -353,7 +358,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 {wording.title} <span className="text-accent-red">*</span>
               </label>
-              <p className="text-sm text-gray-500 italic mb-2">Maximum {MAX_TITLE_WORDS} words, no abbreviations</p>
+              <p className="text-sm text-gray-500 italic mb-2">{m.form.titleHint(MAX_TITLE_WORDS)}</p>
               <input
                 type="text"
                 name="title"
@@ -363,21 +368,20 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 onChange={handleInputChange}
               />
               <p className="text-xs text-gray-500 mt-1">
-                Words: {countWords(formData.title)} / {MAX_TITLE_WORDS}
+                {m.form.words(countWords(formData.title), MAX_TITLE_WORDS)}
               </p>
             </div>
 
             {/* Author Information */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.contributor} Information <span className="text-accent-red">*</span>
+                {wording.contributors.heading} <span className="text-accent-red">*</span>
               </label>
               <p className="text-sm text-gray-500 italic mb-2">
-                Give the details of every {wording.contributor.toLowerCase()}. Use &ldquo;Add another{' '}
-                {wording.contributor.toLowerCase()}&rdquo; to add as many as you need.
+                {wording.contributors.hint}
               </p>
               <AuthorsInput
-                contributor={wording.contributor}
+                wording={wording.contributors}
                 value={formData.authorInformation}
                 onChange={(authorInformation) =>
                   setFormData((prev) => ({ ...prev, authorInformation }))
@@ -388,7 +392,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Full Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Full Name <span className="text-accent-red">*</span>
+                {wording.person.fullName} <span className="text-accent-red">*</span>
               </label>
               <input
                 type="text"
@@ -403,7 +407,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Email Address */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Email Address <span className="text-accent-red">*</span>
+                {wording.person.email} <span className="text-accent-red">*</span>
               </label>
               <input
                 type="email"
@@ -418,7 +422,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Phone Number */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Phone Number <span className="text-accent-red">*</span>
+                {wording.person.phone} <span className="text-accent-red">*</span>
               </label>
               <input
                 type="tel"
@@ -433,7 +437,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Affiliated Institution */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Affiliated Institution <span className="text-accent-red">*</span>
+                {wording.person.institution} <span className="text-accent-red">*</span>
               </label>
               <input
                 type="text"
@@ -448,7 +452,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Country */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Country of the {wording.person}&apos;s Affiliated Institution{' '}
+                {wording.person.country}{' '}
                 <span className="text-accent-red">*</span>
               </label>
               <select
@@ -458,10 +462,10 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 value={formData.presenterCountry}
                 onChange={handleInputChange}
               >
-                <option value="">Choose</option>
-                {COUNTRIES.map((country) => (
-                  <option key={country} value={country}>
-                    {country}
+                <option value="">{m.form.choose}</option>
+                {countryOptions(locale).map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
                   </option>
                 ))}
               </select>
@@ -470,7 +474,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Presenter's Gender */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                {wording.person}&apos;s Gender <span className="text-accent-red">*</span>
+                {wording.person.gender} <span className="text-accent-red">*</span>
               </label>
               <select
                 name="presenterGender"
@@ -479,8 +483,8 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 value={formData.presenterGender}
                 onChange={handleInputChange}
               >
-                <option value="">Choose</option>
-                {GENDER_OPTIONS.map((option) => (
+                <option value="">{m.form.choose}</option>
+                {genderOptions(locale).map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
@@ -490,7 +494,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
 
             {/* Professional Status */}
             <ProfessionalStatusInput
-              person={wording.person}
+              label={wording.person.status}
               value={formData.professionalStatus}
               onChange={(professionalStatus) =>
                 setFormData((prev) => ({ ...prev, professionalStatus }))
@@ -500,7 +504,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
             {/* Optional: Dean contact */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Optional: Dean or Provost Contact Information
+                {m.form.deanEdit}
               </label>
               <textarea
                 name="deanContact"
@@ -517,7 +521,7 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 {wording.body} <span className="text-accent-red">*</span>
               </label>
               <p className="text-sm text-gray-500 italic mb-2">
-                Maximum {MAX_ABSTRACT_WORDS} words. {wording.bodyHint}
+                {m.form.maxWords(MAX_ABSTRACT_WORDS)} {wording.bodyHint}
               </p>
               <RichTextEditor
                 value={formData.abstractBody}
@@ -534,19 +538,18 @@ export default function EditAbstractPage({ params }: { params: Promise<{ id: str
                 disabled={saving}
                 className="px-8 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {saving ? 'Saving Changes...' : 'Save Changes'}
+                {saving ? m.form.saving : m.form.save}
               </button>
               <Link
                 href={`/submission/${abstractId}`}
                 className="px-8 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-semibold text-center"
               >
-                Cancel
+                {m.form.cancel}
               </Link>
             </div>
           </form>
         </div>
       </div>
-      <Footer />
-    </div>
+    </AppLayout>
   )
 }

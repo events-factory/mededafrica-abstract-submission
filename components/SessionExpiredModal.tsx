@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { useLanguage } from '@/components/LanguageProvider';
 
 // Listens for the global `auth:session-expired` event fired by lib/api.ts when
 // an authenticated request returns 401. Shows a blocking modal that funnels the
@@ -9,6 +10,7 @@ import { useRouter, usePathname } from 'next/navigation';
 export default function SessionExpiredModal() {
   const router = useRouter();
   const pathname = usePathname();
+  const t = useLanguage().m.auth.expired;
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -43,9 +45,9 @@ export default function SessionExpiredModal() {
             </svg>
           </div>
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Session expired</h2>
+            <h2 className="text-base font-semibold text-gray-900">{t.title}</h2>
             <p className="text-sm text-gray-500 mt-0.5">
-              For your security, you've been signed out. Please log in again to continue.
+              {t.text}
             </p>
           </div>
         </div>
@@ -54,7 +56,7 @@ export default function SessionExpiredModal() {
             onClick={handleGoToLogin}
             className="px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors"
           >
-            Go to Login
+            {t.action}
           </button>
         </div>
       </div>

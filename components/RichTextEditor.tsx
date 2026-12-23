@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
+import { useLanguage } from '@/components/LanguageProvider'
 
 interface RichTextEditorProps {
   value: string
@@ -15,6 +16,7 @@ export default function RichTextEditor({
   placeholder = 'Enter your text here...',
   maxWords = 300,
 }: RichTextEditorProps) {
+  const e = useLanguage().m.editor
   const [wordCount, setWordCount] = useState(0)
   const editorRef = useRef<HTMLDivElement>(null)
 
@@ -60,7 +62,7 @@ export default function RichTextEditor({
           type="button"
           onClick={() => execCommand('bold')}
           className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-200 font-bold"
-          title="Bold"
+          title={e.bold}
         >
           B
         </button>
@@ -68,7 +70,7 @@ export default function RichTextEditor({
           type="button"
           onClick={() => execCommand('italic')}
           className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-200 italic"
-          title="Italic"
+          title={e.italic}
         >
           I
         </button>
@@ -76,7 +78,7 @@ export default function RichTextEditor({
           type="button"
           onClick={() => execCommand('underline')}
           className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-200 underline"
-          title="Underline"
+          title={e.underline}
         >
           U
         </button>
@@ -85,24 +87,24 @@ export default function RichTextEditor({
           type="button"
           onClick={() => execCommand('insertUnorderedList')}
           className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-200"
-          title="Bullet List"
+          title={e.bulletList}
         >
-          • List
+          • {e.list}
         </button>
         <button
           type="button"
           onClick={() => execCommand('insertOrderedList')}
           className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-200"
-          title="Numbered List"
+          title={e.numberedList}
         >
-          1. List
+          1. {e.list}
         </button>
         <div className="w-px bg-gray-300 mx-1" />
         <button
           type="button"
           onClick={() => execCommand('formatBlock', 'p')}
           className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-200 text-sm"
-          title="Paragraph"
+          title={e.paragraph}
         >
           P
         </button>
@@ -110,7 +112,7 @@ export default function RichTextEditor({
           type="button"
           onClick={() => execCommand('formatBlock', 'h3')}
           className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-200 text-sm font-semibold"
-          title="Heading"
+          title={e.heading}
         >
           H
         </button>
@@ -132,10 +134,10 @@ export default function RichTextEditor({
       {/* Word Count */}
       <div className="mt-2 flex justify-between items-center text-sm">
         <span className={wordCount > maxWords ? 'text-accent-red font-semibold' : 'text-gray-500'}>
-          Word count: {wordCount} / {maxWords}
+          {e.wordCount(wordCount, maxWords)}
         </span>
         {wordCount > maxWords && (
-          <span className="text-accent-red">Exceeded maximum word count!</span>
+          <span className="text-accent-red">{e.exceeded}</span>
         )}
       </div>
 

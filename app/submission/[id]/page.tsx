@@ -1,17 +1,27 @@
 'use client'
 
-import { presentationTypeLabel, submissionWording } from '@/lib/submission'
+import {
+  genderLabel,
+  presentationTypeLabel,
+  professionalStatusLabel,
+  subThemeLabel,
+} from '@/lib/submission'
+import { countryLabel } from '@/lib/countries'
+import { useLanguage } from '@/components/LanguageProvider'
+import { formatDate } from '@/lib/i18n/format'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { abstractsApi, coauthorsApi } from '@/lib/api'
 import type { Abstract, AbstractCoauthor } from '@/lib/types'
 import ChangelogModal from '@/components/ChangelogModal'
-import Header from '@/components/Header'
-import Footer from '@/components/Footer'
+import AppLayout from '@/components/AppLayout'
+import { parseAuthors, type Author } from '@/lib/authors'
 
 export default function SubmissionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
+  const { locale, m } = useLanguage()
+  const t = m.account.submission
   const [abstract, setAbstract] = useState<Abstract | null>(null)
   const [coauthors, setCoauthors] = useState<AbstractCoauthor[]>([])
   const [loading, setLoading] = useState(true)
@@ -90,16 +100,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
   }
 
   const getStatusText = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return 'Approved'
-      case 'rejected':
-        return 'Rejected'
-      case 'more_info_requested':
-        return 'Information Requested'
-      default:
-        return 'Pending Review'
-    }
+    return m.account.status[status] ?? m.account.status.pending
   }
 
   const handleInviteCoauthor = async (e: React.FormEvent) => {
@@ -115,13 +116,13 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
       if (response.data) {
         setCoauthors([...coauthors, response.data])
         setNewCoauthorEmail('')
-        setCoauthorSuccess('Co-author invited successfully!')
+        setCoauthorSuccess(t.invited)
         setTimeout(() => setCoauthorSuccess(''), 3000)
       } else {
-        setCoauthorError(response.message || 'Failed to invite co-author')
+        setCoauthorError(response.message || t.inviteFailed)
       }
     } catch (error) {
-      setCoauthorError('An error occurred. Please try again.')
+      setCoauthorError(m.account.genericError)
     } finally {
       setCoauthorLoading(false)
     }
@@ -129,7 +130,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
   const handleRemoveCoauthor = async (email: string) => {
     if (!abstract) return
-    if (!confirm(`Are you sure you want to remove ${email} as a co-author?`)) return
+    if (!confirm(t.confirmRemove(email))) return
 
     setCoauthorLoading(true)
     setCoauthorError('')
@@ -138,24 +139,25 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
       const response = await coauthorsApi.remove(abstract.id, email)
       if (response.message) {
         setCoauthors(coauthors.filter((c) => c.userEmail !== email))
-        setCoauthorSuccess('Co-author removed successfully!')
+        setCoauthorSuccess(t.removed)
         setTimeout(() => setCoauthorSuccess(''), 3000)
       } else {
-        setCoauthorError(response.message || 'Failed to remove co-author')
+        setCoauthorError(response.message || t.removeFailed)
       }
     } catch (error) {
-      setCoauthorError('An error occurred. Please try again.')
+      setCoauthorError(m.account.genericError)
     } finally {
       setCoauthorLoading(false)
     }
   }
 
   const isOwner = user && abstract && abstract.submittedBy === user.email
+  const isWorkshop = abstract?.presentationType === 'Workshop'
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-xl text-gray-600">Loading submission details...</div>
+        <div className="text-xl text-gray-600">{t.loading}</div>
       </div>
     )
   }
@@ -164,12 +166,12 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-700 mb-2">Submission not found</h2>
+          <h2 className="text-2xl font-bold text-gray-700 mb-2">{t.notFound}</h2>
           <Link
             href="/my-submissions"
             className="text-primary-500 hover:text-primary-600 font-medium"
           >
-            ← Back to My Submissions
+            {t.back}
           </Link>
         </div>
       </div>
@@ -177,8 +179,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Header />
+    <AppLayout>
 
       {/* Page Header */}
       <div className="bg-white shadow-sm border-b border-gray-200">
@@ -192,7 +193,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 </span>
                 {abstract.points != null && (
                   <span className="px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-sm font-semibold">
-                    {abstract.points} points
+                    {t.points(abstract.points)}
                   </span>
                 )}
               </div>
@@ -204,7 +205,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 href={`/edit-abstract/${abstract.id}`}
                 className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium"
               >
-                Edit Abstract
+                {t.edit}
               </Link>
             )}
           </div>
@@ -218,13 +219,13 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
             {/* Status Alert */}
             {abstract.status === 'more_info_requested' && (
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-yellow-800 mb-2">⚠️ Action Required</h3>
+                <h3 className="text-lg font-semibold text-yellow-800 mb-2">{t.actionRequired}</h3>
                 <p className="text-yellow-700 mb-3">
-                  The reviewer has requested additional information for your abstract.
+                  {t.moreInfo}
                 </p>
                 {abstract.reviewNote && (
                   <div className="bg-white/60 border border-yellow-200 rounded-md p-3 mb-3 text-sm text-yellow-900 whitespace-pre-wrap">
-                    <span className="font-semibold">Note from the reviewer:</span> {abstract.reviewNote}
+                    <span className="font-semibold">{t.reviewerNote}</span> {abstract.reviewNote}
                   </div>
                 )}
                 {isOwner && (
@@ -232,7 +233,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                     href={`/edit-abstract/${abstract.id}`}
                     className="inline-block px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors font-medium text-sm"
                   >
-                    Edit Abstract Now
+                    {t.editNow}
                   </Link>
                 )}
               </div>
@@ -240,13 +241,13 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
             {abstract.status === 'approved' && (
               <div className="bg-accent-green/10 border border-accent-green rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-green-800 mb-2">✅ Abstract Approved</h3>
+                <h3 className="text-lg font-semibold text-green-800 mb-2">{t.approvedTitle}</h3>
                 <p className="text-green-700">
-                  Congratulations! Your abstract has been approved for presentation at the conference.
+                  {t.approvedText}
                 </p>
                 {abstract.reviewNote && (
                   <div className="mt-3 bg-white/60 border border-green-200 rounded-md p-3 text-sm text-green-900 whitespace-pre-wrap">
-                    <span className="font-semibold">Note from the reviewer:</span> {abstract.reviewNote}
+                    <span className="font-semibold">{t.reviewerNote}</span> {abstract.reviewNote}
                   </div>
                 )}
               </div>
@@ -254,13 +255,13 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
             {abstract.status === 'rejected' && (
               <div className="bg-accent-red/10 border border-accent-red rounded-lg p-4">
-                <h3 className="text-lg font-semibold text-red-800 mb-2">❌ Abstract Not Accepted</h3>
+                <h3 className="text-lg font-semibold text-red-800 mb-2">{t.rejectedTitle}</h3>
                 <p className="text-red-700">
-                  Your abstract was not accepted at this time.
+                  {t.rejectedText}
                 </p>
                 {abstract.reviewNote && (
                   <div className="mt-3 bg-white/60 border border-red-200 rounded-md p-3 text-sm text-red-900 whitespace-pre-wrap">
-                    <span className="font-semibold">Note from the reviewer:</span> {abstract.reviewNote}
+                    <span className="font-semibold">{t.reviewerNote}</span> {abstract.reviewNote}
                   </div>
                 )}
               </div>
@@ -268,21 +269,21 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
             {/* Abstract Details */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Abstract Details</h2>
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">{t.details}</h2>
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Sub-theme Category</label>
-                  <p className="text-gray-900 mt-1">{abstract.subThemeCategory}</p>
+                  <label className="text-sm font-medium text-gray-700">{t.subTheme}</label>
+                  <p className="text-gray-900 mt-1">{subThemeLabel(abstract.subThemeCategory, locale)}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Presentation Type</label>
-                  <p className="text-gray-900 mt-1">{presentationTypeLabel(abstract.presentationType)}</p>
+                  <label className="text-sm font-medium text-gray-700">{t.presentationType}</label>
+                  <p className="text-gray-900 mt-1">{presentationTypeLabel(abstract.presentationType, locale)}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">{submissionWording(abstract.presentationType).body}</label>
+                  <label className="text-sm font-medium text-gray-700">{isWorkshop ? t.workshopConcept : t.abstractBody}</label>
                   <div
                     className="mt-2 prose max-w-none"
                     dangerouslySetInnerHTML={{ __html: abstract.abstractBody }}
@@ -290,55 +291,83 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">{submissionWording(abstract.presentationType).contributor} Information</label>
-                  <p className="text-gray-900 mt-1 whitespace-pre-line">{abstract.authorInformation}</p>
+                  <label className="text-sm font-medium text-gray-700">{isWorkshop ? t.facilitators : t.authors}</label>
+                  {(() => {
+                    // Saved as English "Name: …; Degree: …" lines; shown with labels in the reader's language.
+                    const authors = parseAuthors(abstract.authorInformation ?? '')
+                    if (!authors) {
+                      return <p className="text-gray-900 mt-1 whitespace-pre-line">{abstract.authorInformation}</p>
+                    }
+                    const fields = m.form.authorFields
+                    const keys: (keyof Author)[] = ['name', 'degree', 'email', 'institution', 'country']
+                    return (
+                      <ol className="mt-2 space-y-2">
+                        {authors.map((author, index) => (
+                          <li key={index} className="rounded-lg bg-gray-50 px-4 py-3 text-sm">
+                            <dl className="grid sm:grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                              {keys
+                                .filter((key) => author[key])
+                                .map((key) => (
+                                  <div key={key} className="contents">
+                                    <dt className="text-gray-500">{fields[key]}</dt>
+                                    <dd className="text-gray-900 break-words">
+                                      {key === 'country' ? countryLabel(author.country, locale) : author[key]}
+                                    </dd>
+                                  </div>
+                                ))}
+                            </dl>
+                          </li>
+                        ))}
+                      </ol>
+                    )
+                  })()}
                 </div>
               </div>
             </div>
 
             {/* Presenter Information */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">{submissionWording(abstract.presentationType).person} Information</h2>
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">{isWorkshop ? t.leadFacilitator : t.presenter}</h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Full Name</label>
+                  <label className="text-sm font-medium text-gray-700">{t.fullName}</label>
                   <p className="text-gray-900 mt-1">{abstract.presenterFullName}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Email</label>
+                  <label className="text-sm font-medium text-gray-700">{t.email}</label>
                   <p className="text-gray-900 mt-1">{abstract.presenterEmail}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Phone</label>
+                  <label className="text-sm font-medium text-gray-700">{t.phone}</label>
                   <p className="text-gray-900 mt-1">{abstract.presenterPhone}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Country</label>
-                  <p className="text-gray-900 mt-1">{abstract.presenterCountry}</p>
+                  <label className="text-sm font-medium text-gray-700">{t.country}</label>
+                  <p className="text-gray-900 mt-1">{countryLabel(abstract.presenterCountry, locale)}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Gender</label>
-                  <p className="text-gray-900 mt-1">{abstract.presenterGender}</p>
+                  <label className="text-sm font-medium text-gray-700">{t.gender}</label>
+                  <p className="text-gray-900 mt-1">{genderLabel(abstract.presenterGender, locale)}</p>
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700">Professional Status</label>
-                  <p className="text-gray-900 mt-1">{abstract.professionalStatus}</p>
+                  <label className="text-sm font-medium text-gray-700">{t.professionalStatus}</label>
+                  <p className="text-gray-900 mt-1">{professionalStatusLabel(abstract.professionalStatus, locale)}</p>
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium text-gray-700">Institution</label>
+                  <label className="text-sm font-medium text-gray-700">{t.institution}</label>
                   <p className="text-gray-900 mt-1">{abstract.presenterInstitution}</p>
                 </div>
 
                 {abstract.deanContact && (
                   <div className="md:col-span-2">
-                    <label className="text-sm font-medium text-gray-700">Dean/Contact Information</label>
+                    <label className="text-sm font-medium text-gray-700">{t.dean}</label>
                     <p className="text-gray-900 mt-1">{abstract.deanContact}</p>
                   </div>
                 )}
@@ -350,35 +379,27 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
           <div className="space-y-6">
             {/* Submission Info */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Submission Info</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">{t.info}</h3>
 
               <div className="space-y-3 text-sm">
                 <div>
-                  <label className="text-gray-600">Submitted</label>
+                  <label className="text-gray-600">{t.submitted}</label>
                   <p className="text-gray-900 font-medium">
-                    {new Date(abstract.createdAt).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
+                    {formatDate(abstract.createdAt, locale, { year: 'numeric', month: 'long', day: 'numeric' })}
                   </p>
                 </div>
 
                 {abstract.reviewedAt && (
                   <div>
-                    <label className="text-gray-600">Reviewed</label>
+                    <label className="text-gray-600">{t.reviewed}</label>
                     <p className="text-gray-900 font-medium">
-                      {new Date(abstract.reviewedAt).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                      })}
+                      {formatDate(abstract.reviewedAt, locale, { year: 'numeric', month: 'long', day: 'numeric' })}
                     </p>
                   </div>
                 )}
 
                 <div>
-                  <label className="text-gray-600">Status</label>
+                  <label className="text-gray-600">{t.statusLabel}</label>
                   <p className="text-gray-900 font-medium">{getStatusText(abstract.status)}</p>
                 </div>
               </div>
@@ -387,7 +408,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
             {/* Co-authors */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                Co-Authors ({coauthors.length})
+                {t.coauthors(coauthors.length)}
               </h3>
 
               {coauthorSuccess && (
@@ -413,7 +434,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                       <div className="flex-1">
                         <p className="text-sm font-medium text-gray-900">{coauthor.userEmail}</p>
                         <p className="text-xs text-gray-500">
-                          Invited by {coauthor.invitedBy}
+                          {t.invitedBy(coauthor.invitedBy)}
                         </p>
                       </div>
                       {isOwner && (
@@ -422,7 +443,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                           disabled={coauthorLoading}
                           className="ml-3 text-red-600 hover:text-red-700 text-sm font-medium disabled:opacity-50"
                         >
-                          Remove
+                          {t.remove}
                         </button>
                       )}
                     </div>
@@ -435,12 +456,12 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 <form onSubmit={handleInviteCoauthor} className="space-y-3">
                   <div>
                     <label htmlFor="coauthorEmail" className="block text-sm font-medium text-gray-700 mb-1">
-                      Invite Co-Author
+                      {t.invite}
                     </label>
                     <input
                       type="email"
                       id="coauthorEmail"
-                      placeholder="email@example.com"
+                      placeholder={t.emailPlaceholder}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent text-sm"
                       value={newCoauthorEmail}
                       onChange={(e) => setNewCoauthorEmail(e.target.value)}
@@ -452,19 +473,19 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                     disabled={coauthorLoading || !newCoauthorEmail.trim()}
                     className="w-full py-2 px-4 bg-primary-500 hover:bg-primary-600 text-white text-sm rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {coauthorLoading ? 'Inviting...' : 'Invite Co-Author'}
+                    {coauthorLoading ? t.inviting : t.invite}
                   </button>
                 </form>
               )}
 
               {!isOwner && coauthors.length === 0 && (
-                <p className="text-gray-500 text-sm">No co-authors for this abstract.</p>
+                <p className="text-gray-500 text-sm">{t.noCoauthors}</p>
               )}
             </div>
 
             {/* View Change History Button */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Change History</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">{t.history}</h3>
               <button
                 onClick={() => setChangelogModalOpen(true)}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium text-sm"
@@ -482,7 +503,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                     d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                   />
                 </svg>
-                View Full History
+                {t.viewHistory}
               </button>
             </div>
           </div>
@@ -496,7 +517,6 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
         onClose={() => setChangelogModalOpen(false)}
       />
 
-      <Footer />
-    </div>
+    </AppLayout>
   )
 }

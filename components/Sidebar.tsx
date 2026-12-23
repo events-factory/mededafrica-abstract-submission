@@ -5,10 +5,13 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import type { User } from '@/lib/types'
+import { useLanguage } from '@/components/LanguageProvider'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
 
 export default function Sidebar() {
   const router = useRouter()
   const pathname = usePathname()
+  const t = useLanguage().m.account.sidebar
   const [user, setUser] = useState<User | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -180,12 +183,16 @@ export default function Sidebar() {
         <Link href="/" className="flex items-center">
           <img src="/mededlogo.png" alt="MedEd Africa" className="h-10 w-auto" />
         </Link>
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher variant="full" />
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
           className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          aria-label={t.menu}
         >
           {mobileOpen ? CloseIcon : MenuIcon}
         </button>
+        </div>
       </div>
 
       {/* Mobile Overlay */}
@@ -219,58 +226,62 @@ export default function Sidebar() {
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
           {user.isSuperAdmin ? (
             <>
-              <NavLink href="/dashboard" icon={DashboardIcon} label="Abstracts" />
-              <NavLink href="/delegates" icon={DelegatesIcon} label="Participants" />
+              <NavLink href="/dashboard" icon={DashboardIcon} label={t.abstracts} />
+              <NavLink href="/delegates" icon={DelegatesIcon} label={t.participants} />
 
               <div className={`pt-4 pb-2 ${collapsed ? 'hidden' : ''}`}>
                 <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-4">
-                  Administration
+                  {t.administration}
                 </span>
               </div>
-              <NavLink href="/manage-reviewers" icon={ManageReviewersIcon} label="Manage Reviewers" />
+              <NavLink href="/manage-reviewers" icon={ManageReviewersIcon} label={t.manageReviewers} />
 
               <div className={`pt-4 pb-2 ${collapsed ? 'hidden' : ''}`}>
                 <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-4">
-                  Invitations
+                  {t.invitations}
                 </span>
               </div>
-              <NavLink href="/invite-staff" icon={InviteReviewerIcon} label="Invite Reviewer" />
+              <NavLink href="/invite-staff" icon={InviteReviewerIcon} label={t.inviteReviewer} />
             </>
           ) : user.isStaff ? (
             <>
-              <NavLink href="/dashboard" icon={DashboardIcon} label="Abstracts" />
+              <NavLink href="/dashboard" icon={DashboardIcon} label={t.abstracts} />
             </>
           ) : (
             <>
-              <NavLink href="/submit" icon={SubmitIcon} label="Submit Abstract" />
-              <NavLink href="/my-submissions" icon={MySubmissionsIcon} label="My Submissions" />
+              <NavLink href="/submit" icon={SubmitIcon} label={t.submitAbstract} />
+              <NavLink href="/my-submissions" icon={MySubmissionsIcon} label={t.mySubmissions} />
             </>
           )}
 
           <div className={`pt-4 pb-2 ${collapsed ? 'hidden' : ''}`}>
             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-4">
-              Account
+              {t.account}
             </span>
           </div>
 
-          <NavLink href="/profile" icon={ProfileIcon} label="Profile" />
+          <NavLink href="/profile" icon={ProfileIcon} label={t.profile} />
 
           <div className={`pt-4 pb-2 ${collapsed ? 'hidden' : ''}`}>
             <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider px-4">
-              Resources
+              {t.resources}
             </span>
           </div>
 
           <NavLink
             href={user.isStaff || user.isSuperAdmin ? '/reviewer-guidelines.pdf' : GUIDELINES_URL}
             icon={GuidelinesIcon}
-            label={user.isStaff || user.isSuperAdmin ? 'Reviewer Guidelines' : 'Abstract Guidelines'}
+            label={user.isStaff || user.isSuperAdmin ? t.reviewerGuidelines : t.abstractGuidelines}
             external={user.isStaff || user.isSuperAdmin}
           />
         </nav>
 
         {/* User & Logout */}
         <div className="p-4 border-t border-gray-100">
+          {/* Language: the mobile bar above has its own switch */}
+          <div className={`hidden lg:flex mb-2 ${collapsed ? 'justify-center' : 'px-4'}`}>
+            <LanguageSwitcher variant={collapsed ? 'compact' : 'full'} />
+          </div>
           {!collapsed && (
             <div className="flex items-center gap-3 px-4 py-3 mb-2">
               <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-semibold">
@@ -292,18 +303,19 @@ export default function Sidebar() {
             }`}
           >
             <span className="text-gray-400 group-hover:text-red-500">{LogoutIcon}</span>
-            {!collapsed && <span className="font-medium">Logout</span>}
+            {!collapsed && <span className="font-medium">{t.logout}</span>}
           </button>
 
           {/* Collapse Toggle - Desktop only */}
           <button
             onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? t.expand : t.collapse}
             className={`hidden lg:flex items-center gap-3 w-full px-4 py-3 mt-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors ${
               collapsed ? 'justify-center' : ''
             }`}
           >
             <span className="text-gray-400">{CollapseIcon}</span>
-            {!collapsed && <span className="font-medium">Collapse</span>}
+            {!collapsed && <span className="font-medium">{t.collapse}</span>}
           </button>
         </div>
       </aside>

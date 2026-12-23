@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { authApi } from '@/lib/api';
+import { useLanguage } from '@/components/LanguageProvider';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -9,6 +10,8 @@ interface ChangePasswordModalProps {
 }
 
 export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
+  const { m } = useLanguage();
+  const t = m.account.password;
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -55,23 +58,23 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
 
   const validateForm = (): boolean => {
     if (!currentPassword) {
-      setError('Current password is required');
+      setError(t.currentRequired);
       return false;
     }
     if (!newPassword) {
-      setError('New password is required');
+      setError(t.newRequired);
       return false;
     }
     if (newPassword.length < 6) {
-      setError('New password must be at least 6 characters');
+      setError(t.tooShort);
       return false;
     }
     if (newPassword !== confirmPassword) {
-      setError('New passwords do not match');
+      setError(t.mismatch);
       return false;
     }
     if (currentPassword === newPassword) {
-      setError('New password must be different from current password');
+      setError(t.same);
       return false;
     }
     return true;
@@ -92,15 +95,15 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
       const response = await authApi.updatePassword(currentPassword, newPassword);
 
       if (response.data) {
-        setSuccess('Password updated successfully!');
+        setSuccess(t.updated);
         setTimeout(() => {
           handleClose();
         }, 1500);
       } else {
-        setError(response.message || 'Failed to update password');
+        setError(response.message || t.failed);
       }
     } catch (err) {
-      setError('An error occurred while updating your password');
+      setError(t.error);
     } finally {
       setLoading(false);
     }
@@ -120,11 +123,11 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
       <div className="relative bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="text-xl font-bold text-gray-800">Change Password</h2>
+          <h2 className="text-xl font-bold text-gray-800">{t.title}</h2>
           <button
             onClick={handleClose}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-            aria-label="Close modal"
+            aria-label={m.account.close}
           >
             <svg
               className="w-5 h-5 text-gray-500"
@@ -161,7 +164,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
           {/* Current Password */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Current Password <span className="text-accent-red">*</span>
+              {t.current} <span className="text-accent-red">*</span>
             </label>
             <div className="relative">
               <input
@@ -170,11 +173,12 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 disabled={loading}
                 className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-50 disabled:cursor-not-allowed"
-                placeholder="Enter current password"
+                placeholder={t.currentPlaceholder}
               />
               <button
                 type="button"
                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                aria-label={showCurrentPassword ? t.hide : t.show}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
               >
                 {showCurrentPassword ? (
@@ -194,7 +198,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
           {/* New Password */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              New Password <span className="text-accent-red">*</span>
+              {t.new} <span className="text-accent-red">*</span>
             </label>
             <div className="relative">
               <input
@@ -203,11 +207,12 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
                 onChange={(e) => setNewPassword(e.target.value)}
                 disabled={loading}
                 className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-50 disabled:cursor-not-allowed"
-                placeholder="Enter new password"
+                placeholder={t.newPlaceholder}
               />
               <button
                 type="button"
                 onClick={() => setShowNewPassword(!showNewPassword)}
+                aria-label={showNewPassword ? t.hide : t.show}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
               >
                 {showNewPassword ? (
@@ -223,14 +228,14 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
               </button>
             </div>
             <p className="text-xs text-gray-500 mt-1">
-              Must be at least 6 characters
+              {t.hint}
             </p>
           </div>
 
           {/* Confirm New Password */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Confirm New Password <span className="text-accent-red">*</span>
+              {t.confirm} <span className="text-accent-red">*</span>
             </label>
             <div className="relative">
               <input
@@ -239,11 +244,12 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={loading}
                 className="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-50 disabled:cursor-not-allowed"
-                placeholder="Confirm new password"
+                placeholder={t.confirmPlaceholder}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                aria-label={showConfirmPassword ? t.hide : t.show}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
               >
                 {showConfirmPassword ? (
@@ -267,7 +273,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
               disabled={loading}
               className="flex-1 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Updating...' : 'Update Password'}
+              {loading ? t.submitting : t.submit}
             </button>
             <button
               type="button"
@@ -275,7 +281,7 @@ export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordM
               disabled={loading}
               className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium disabled:opacity-50"
             >
-              Cancel
+              {m.account.cancel}
             </button>
           </div>
         </form>

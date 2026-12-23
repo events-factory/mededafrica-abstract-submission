@@ -6,32 +6,14 @@ import Link from 'next/link';
 import { authApi, clearSession } from '@/lib/api';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { useLanguage } from '@/components/LanguageProvider';
+import { countryOptions } from '@/lib/countries';
 
-const COUNTRIES = [
-  'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia', 'Australia', 'Austria',
-  'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium', 'Belize', 'Benin', 'Bhutan',
-  'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria', 'Burkina Faso', 'Burundi', 'Cabo Verde', 'Cambodia',
-  'Cameroon', 'Canada', 'Central African Republic', 'Chad', 'Chile', 'China', 'Colombia', 'Comoros', 'Congo', 'Costa Rica',
-  'Croatia', 'Cuba', 'Cyprus', 'Czech Republic', 'Democratic Republic of the Congo', 'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'East Timor',
-  'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea', 'Eritrea', 'Estonia', 'Eswatini', 'Ethiopia', 'Fiji', 'Finland',
-  'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana', 'Greece', 'Grenada', 'Guatemala', 'Guinea',
-  'Guinea-Bissau', 'Guyana', 'Haiti', 'Honduras', 'Hungary', 'Iceland', 'India', 'Indonesia', 'Iran', 'Iraq',
-  'Ireland', 'Israel', 'Italy', 'Ivory Coast', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kiribati',
-  'Kosovo', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya', 'Liechtenstein',
-  'Lithuania', 'Luxembourg', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta', 'Marshall Islands', 'Mauritania',
-  'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia', 'Montenegro', 'Morocco', 'Mozambique', 'Myanmar',
-  'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand', 'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia',
-  'Norway', 'Oman', 'Pakistan', 'Palau', 'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines',
-  'Poland', 'Portugal', 'Qatar', 'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines', 'Samoa',
-  'San Marino', 'Sao Tome and Principe', 'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone', 'Singapore', 'Slovakia', 'Slovenia',
-  'Solomon Islands', 'Somalia', 'South Africa', 'South Korea', 'South Sudan', 'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden',
-  'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Togo', 'Tonga', 'Trinidad and Tobago', 'Tunisia',
-  'Turkey', 'Turkmenistan', 'Tuvalu', 'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom', 'United States', 'Uruguay', 'Uzbekistan',
-  'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe'
-];
 
 function RegisterForm() {
   const router = useRouter();
+  const { locale, m } = useLanguage();
+  const t = m.auth;
 
   const [formData, setFormData] = useState({
     email: '',
@@ -108,10 +90,10 @@ function RegisterForm() {
           router.push('/submit');
         }
       } else {
-        setError(response.message || 'Registration failed');
+        setError(response.message || t.register.failed);
       }
     } catch (err) {
-      setError('An error occurred. Please try again.');
+      setError(t.genericError);
     } finally {
       setLoading(false);
     }
@@ -125,11 +107,10 @@ function RegisterForm() {
           <div className="bg-white rounded-lg shadow-xl p-8">
             <div className="text-center mb-8">
               <h1 className="text-3xl font-bold text-primary-700 mb-2">
-                Create Account
+                {t.register.title}
               </h1>
               <p className="text-gray-600">
-                Fill out the form below to request access to the abstract
-                management system
+                {t.register.subtitle}
               </p>
             </div>
 
@@ -146,7 +127,7 @@ function RegisterForm() {
                   htmlFor="email"
                   className="block text-sm font-medium text-gray-700 mb-1"
                 >
-                  Email Address <span className="text-accent-red">*</span>
+                  {t.email} <span className="text-accent-red">*</span>
                 </label>
                 <input
                   type="email"
@@ -166,7 +147,7 @@ function RegisterForm() {
                   htmlFor="password"
                   className="block text-sm font-medium text-gray-700 mb-1"
                 >
-                  Password <span className="text-accent-red">*</span>
+                  {t.password} <span className="text-accent-red">*</span>
                 </label>
                 <input
                   type="password"
@@ -180,7 +161,7 @@ function RegisterForm() {
                   }
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  Minimum 8 characters
+                  {t.register.passwordHint}
                 </p>
               </div>
 
@@ -191,7 +172,7 @@ function RegisterForm() {
                     htmlFor="firstName"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    First Name <span className="text-accent-red">*</span>
+                    {t.register.firstName} <span className="text-accent-red">*</span>
                   </label>
                   <input
                     type="text"
@@ -209,7 +190,7 @@ function RegisterForm() {
                     htmlFor="lastName"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Last Name <span className="text-accent-red">*</span>
+                    {t.register.lastName} <span className="text-accent-red">*</span>
                   </label>
                   <input
                     type="text"
@@ -230,7 +211,7 @@ function RegisterForm() {
                   htmlFor="phoneNumber"
                   className="block text-sm font-medium text-gray-700 mb-1"
                 >
-                  Phone Number <span className="text-accent-red">*</span>
+                  {t.register.phone} <span className="text-accent-red">*</span>
                 </label>
                 <input
                   type="tel"
@@ -251,7 +232,7 @@ function RegisterForm() {
                   htmlFor="companyName"
                   className="block text-sm font-medium text-gray-700 mb-1"
                 >
-                  Company/Institution Name{' '}
+                  {t.register.company}{' '}
                   <span className="text-accent-red">*</span>
                 </label>
                 <input
@@ -272,7 +253,7 @@ function RegisterForm() {
                   htmlFor="address"
                   className="block text-sm font-medium text-gray-700 mb-1"
                 >
-                  Address <span className="text-accent-red">*</span>
+                  {t.register.address} <span className="text-accent-red">*</span>
                 </label>
                 <input
                   type="text"
@@ -293,7 +274,7 @@ function RegisterForm() {
                     htmlFor="city"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    City <span className="text-accent-red">*</span>
+                    {t.register.city} <span className="text-accent-red">*</span>
                   </label>
                   <input
                     type="text"
@@ -311,7 +292,7 @@ function RegisterForm() {
                     htmlFor="country"
                     className="block text-sm font-medium text-gray-700 mb-1"
                   >
-                    Country <span className="text-accent-red">*</span>
+                    {t.register.country} <span className="text-accent-red">*</span>
                   </label>
                   <select
                     id="country"
@@ -322,10 +303,10 @@ function RegisterForm() {
                       setFormData({ ...formData, country: e.target.value })
                     }
                   >
-                    <option value="">Choose</option>
-                    {COUNTRIES.map((country) => (
-                      <option key={country} value={country}>
-                        {country}
+                    <option value="">{t.register.choose}</option>
+                    {countryOptions(locale).map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
                       </option>
                     ))}
                   </select>
@@ -337,7 +318,7 @@ function RegisterForm() {
                 disabled={loading}
                 className="w-full py-3 rounded-lg font-semibold text-white transition-colors bg-primary-500 hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'Submitting Request...' : 'Create Account'}
+                {loading ? t.register.submitting : t.register.submit}
               </button>
             </form>
 
@@ -357,12 +338,12 @@ function RegisterForm() {
 
             <div className="mt-6 text-center">
               <p className="text-gray-600">
-                Already have an account?{' '}
+                {t.register.haveAccount}{' '}
                 <Link
                   href="/auth/login"
                   className="text-primary-500 hover:text-primary-600 font-semibold"
                 >
-                  Sign In
+                  {t.register.signIn}
                 </Link>
               </p>
             </div>
@@ -372,7 +353,7 @@ function RegisterForm() {
                 href="/"
                 className="text-sm text-gray-500 hover:text-gray-700"
               >
-                ← Back to Home
+                {t.backHome}
               </Link>
             </div>
           </div>
@@ -383,9 +364,13 @@ function RegisterForm() {
   );
 }
 
+function Loading() {
+  return <div>{useLanguage().m.auth.loading}</div>;
+}
+
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<Loading />}>
       <RegisterForm />
     </Suspense>
   );

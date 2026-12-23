@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { authApi } from '@/lib/api';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { useLanguage } from '@/components/LanguageProvider';
 
 export default function ForgotPasswordPage() {
+  const t = useLanguage().m.auth;
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -28,12 +30,12 @@ export default function ForgotPasswordPage() {
         msg.includes('Not Found') ||
         msg.includes('Network error');
       if (isServerError) {
-        setError('Service unavailable. Please try again later.');
+        setError(t.forgot.unavailable);
       } else {
         setSubmitted(true);
       }
     } catch {
-      setError('An error occurred. Please try again.');
+      setError(t.genericError);
     } finally {
       setLoading(false);
     }
@@ -46,23 +48,22 @@ export default function ForgotPasswordPage() {
         <div className="max-w-md w-full">
           <div className="bg-white rounded-lg shadow-xl p-8">
             <div className="text-center mb-8">
-              <h1 className="text-3xl font-bold text-primary-700 mb-2">Forgot Password</h1>
+              <h1 className="text-3xl font-bold text-primary-700 mb-2">{t.forgot.title}</h1>
               <p className="text-gray-600">
-                Enter your email address and we'll send you a link to reset your password.
+                {t.forgot.subtitle}
               </p>
             </div>
 
             {submitted ? (
               <div className="text-center space-y-4">
                 <div className="p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg text-sm">
-                  If an account exists for that email, a password reset link has been sent.
-                  Please check your inbox.
+                  {t.forgot.sent}
                 </div>
                 <Link
                   href="/auth/login"
                   className="block w-full py-3 rounded-lg font-semibold text-white text-center bg-primary-500 hover:bg-primary-600 transition-colors"
                 >
-                  Back to Sign In
+                  {t.forgot.backToSignIn}
                 </Link>
               </div>
             ) : (
@@ -79,7 +80,7 @@ export default function ForgotPasswordPage() {
                       htmlFor="email"
                       className="block text-sm font-medium text-gray-700 mb-1"
                     >
-                      Email Address
+                      {t.email}
                     </label>
                     <input
                       type="email"
@@ -88,7 +89,7 @@ export default function ForgotPasswordPage() {
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder={t.forgot.placeholder}
                     />
                   </div>
 
@@ -97,7 +98,7 @@ export default function ForgotPasswordPage() {
                     disabled={loading}
                     className="w-full py-3 rounded-lg font-semibold text-white transition-colors bg-primary-500 hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {loading ? 'Sending...' : 'Send Reset Link'}
+                    {loading ? t.forgot.submitting : t.forgot.submit}
                   </button>
                 </form>
 
@@ -106,7 +107,7 @@ export default function ForgotPasswordPage() {
                     href="/auth/login"
                     className="text-sm text-gray-500 hover:text-gray-700"
                   >
-                    ← Back to Sign In
+                    {t.forgot.backToSignInArrow}
                   </Link>
                 </div>
               </>
