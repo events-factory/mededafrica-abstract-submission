@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import PaymentModal from '@/components/PaymentModal';
+import { useLanguage } from '@/components/LanguageProvider';
 import SearchableSelect from '@/components/SearchableSelect';
 import {
   registrationApi,
@@ -40,6 +41,14 @@ interface Guest {
 }
 
 export default function RegisterConferencePage() {
+  const { locale, m } = useLanguage();
+  const t = m.registration;
+  // The API gives each question, option, group and category in English and French. French is shown
+  // when chosen and filled in; the English text is still what gets submitted.
+  const pick = (english: string, french?: string | null) =>
+    locale === 'fr' && french?.trim() ? french : english;
+  const inputLabel = (input: { nameEnglish: string; nameFrench?: string }) =>
+    pick(input.nameEnglish, input.nameFrench);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [eventType, setEventType] = useState<
@@ -107,7 +116,7 @@ export default function RegisterConferencePage() {
         );
       }
     } catch (err) {
-      setError('Failed to load registration page');
+      setError(t.loadPageFailed);
       console.error(err);
     }
     setLoading(false);
@@ -125,7 +134,7 @@ export default function RegisterConferencePage() {
       );
       setCategories(filtered);
     } catch (err) {
-      setError('Failed to load categories');
+      setError(t.loadCategoriesFailed);
       console.error(err);
     }
     setLoading(false);
@@ -158,7 +167,7 @@ export default function RegisterConferencePage() {
       setFormGroups(response.data || []);
       setCurrentStep(0);
     } catch (err) {
-      setError('Failed to load registration form');
+      setError(t.loadFormFailed);
       console.error(err);
     }
     setLoading(false);
@@ -216,15 +225,15 @@ export default function RegisterConferencePage() {
 
     guests.forEach((guest, index) => {
       const guestErrs: Record<string, string> = {};
-      if (!guest.firstName.trim()) guestErrs.firstName = 'First name is required';
-      if (!guest.lastName.trim()) guestErrs.lastName = 'Last name is required';
+      if (!guest.firstName.trim()) guestErrs.firstName = t.guests.firstNameRequired;
+      if (!guest.lastName.trim()) guestErrs.lastName = t.guests.lastNameRequired;
       if (!guest.email.trim()) {
-        guestErrs.email = 'Email is required';
+        guestErrs.email = t.guests.emailRequired;
       } else if (!emailRegex.test(guest.email)) {
-        guestErrs.email = 'Invalid email address';
+        guestErrs.email = t.guests.invalidEmail;
       }
       if (!guest.categoryId || guest.categoryId === 0) {
-        guestErrs.categoryId = 'Category is required';
+        guestErrs.categoryId = t.guests.categoryRequired;
       }
       if (Object.keys(guestErrs).length > 0) errors[index] = guestErrs;
     });
@@ -281,7 +290,7 @@ export default function RegisterConferencePage() {
         const jsonData = XLSX.utils.sheet_to_json<Record<string, string>>(worksheet, { defval: '' });
 
         if (jsonData.length === 0) {
-          setExcelError('The file appears to be empty');
+          setExcelError(t.guests.emptyFile);
           setExcelRawData([]);
           setExcelFileColumns([]);
           return;
@@ -294,14 +303,14 @@ export default function RegisterConferencePage() {
         const guessedMapping = guessColumnMapping(columns);
         setExcelColumnMapping(guessedMapping);
       } catch (err) {
-        setExcelError('Failed to parse the file. Please ensure it is a valid CSV or Excel file.');
+        setExcelError(t.guests.parseFailed);
         setExcelRawData([]);
         setExcelFileColumns([]);
       }
     };
 
     reader.onerror = () => {
-      setExcelError('Failed to read the file');
+      setExcelError(t.guests.readFailed);
       setExcelRawData([]);
       setExcelFileColumns([]);
     };
@@ -327,7 +336,7 @@ export default function RegisterConferencePage() {
 
   const confirmExcelMapping = () => {
     if (!isExcelMappingComplete()) {
-      setExcelError('Please map all required fields');
+      setExcelError(t.guests.mapAll);
       return;
     }
 
@@ -345,13 +354,13 @@ export default function RegisterConferencePage() {
     );
 
     if (validRows.length === 0) {
-      setExcelError('No valid rows found after applying the column mapping.');
+      setExcelError(t.guests.noRows);
       return;
     }
 
     if (validRows.length < mapped.length) {
       setExcelError(
-        `${mapped.length - validRows.length} row(s) were skipped due to missing required fields.`
+        t.guests.skipped(mapped.length - validRows.length)
       );
     }
 
@@ -428,7 +437,10 @@ export default function RegisterConferencePage() {
       // Update general errors list as well
       setFormErrors((prev) =>
         prev.filter(err => !err.startsWith(
-          formGroups[currentStep]?.inputs.find(({ input }) => input.inputcode === inputCode)?.input.nameEnglish || ''
+          (() => {
+            const field = formGroups[currentStep]?.inputs.find(({ input }) => input.inputcode === inputCode)?.input;
+            return field ? inputLabel(field) : '';
+          })()
         ))
       );
     }
@@ -452,7 +464,7 @@ export default function RegisterConferencePage() {
 
       // Check if required field is empty
       if (input.is_mandatory === 'YES' && isEmpty) {
-        const errorMsg = `${input.nameEnglish} is required`;
+        const errorMsg = t.form.required(inputLabel(input));
         errors.push(errorMsg);
         fieldErrs[input.inputcode] = errorMsg;
         return;
@@ -464,7 +476,7 @@ export default function RegisterConferencePage() {
           case 5: // Email
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(value)) {
-              const errorMsg = `${input.nameEnglish} must be a valid email address`;
+              const errorMsg = t.form.invalidEmail(inputLabel(input));
               errors.push(errorMsg);
               fieldErrs[input.inputcode] = errorMsg;
             }
@@ -473,7 +485,7 @@ export default function RegisterConferencePage() {
           case 12: // Phone
             const phoneRegex = /^[\d\s+()-]+$/;
             if (!phoneRegex.test(value) || value.replace(/\D/g, '').length < 7) {
-              const errorMsg = `${input.nameEnglish} must be a valid phone number`;
+              const errorMsg = t.form.invalidPhone(inputLabel(input));
               errors.push(errorMsg);
               fieldErrs[input.inputcode] = errorMsg;
             }
@@ -494,7 +506,7 @@ export default function RegisterConferencePage() {
     }
 
     return errors.length === 0;
-  }, [currentStep, formGroups, formValues, isOnGroupMembersStep, actualFormGroupIndex, guests]);
+  }, [currentStep, formGroups, formValues, isOnGroupMembersStep, actualFormGroupIndex, guests, locale]);
 
   const nextStep = () => {
     if (validateStep()) {
@@ -516,7 +528,7 @@ export default function RegisterConferencePage() {
     if (!validateStep()) return;
 
     if (!selectedCategory) {
-      setFormErrors(['Please select a category before submitting']);
+      setFormErrors([t.form.selectCategory]);
       return;
     }
 
@@ -550,7 +562,7 @@ export default function RegisterConferencePage() {
         console.log('[Payment] Customer info - email:', customerEmail, '| name:', `${firstName} ${lastName}`.trim());
 
         if (!customerEmail) {
-          setFormErrors(['Email is required for payment processing']);
+          setFormErrors([t.form.emailForPayment]);
           setSubmitting(false);
           setProcessingPayment(false);
           return;
@@ -593,7 +605,7 @@ export default function RegisterConferencePage() {
         console.log('[Payment] initializePayment result:', paymentSession);
 
         if (!paymentSession) {
-          setFormErrors(['Failed to initialize payment. Please try again.']);
+          setFormErrors([t.form.paymentInitFailed]);
           setSubmitting(false);
           setProcessingPayment(false);
           return;
@@ -620,7 +632,7 @@ export default function RegisterConferencePage() {
         if (!paymentResult.success) {
           console.log('[Payment] Payment failed:', paymentResult.error);
           setFormErrors([
-            paymentResult.error || 'Payment was not completed. Please try again.',
+            paymentResult.error || t.form.paymentNotCompleted,
           ]);
           setSubmitting(false);
           return;
@@ -810,7 +822,7 @@ export default function RegisterConferencePage() {
         setFormErrors(errorMessage);
       }
     } catch (err) {
-      setFormErrors(['Failed to submit registration. Please try again.']);
+      setFormErrors([t.form.submitFailed]);
       console.error(err);
     }
     setSubmitting(false);
@@ -854,7 +866,7 @@ export default function RegisterConferencePage() {
               value={inputValue as string}
               onChange={(newValue) => handleInputChange(input.inputcode, newValue)}
               options={options}
-              placeholder="Select..."
+              placeholder={t.form.select}
               required={isRequired}
               hasError={hasError}
               className={`w-full px-4 py-3 border rounded-lg focus:ring-2 ${errorClass}`}
@@ -967,7 +979,7 @@ export default function RegisterConferencePage() {
                     className="w-4 h-4 text-primary-500"
                     required={isRequired}
                   />
-                  <span>{option.contentEnglish}</span>
+                  <span>{pick(option.contentEnglish, option.contentFrench)}</span>
                 </label>
               ))}
             </div>
@@ -1011,7 +1023,7 @@ export default function RegisterConferencePage() {
                     }}
                     className="w-4 h-4 text-primary-500"
                   />
-                  <span>{option.contentEnglish}</span>
+                  <span>{pick(option.contentEnglish, option.contentFrench)}</span>
                 </label>
               ))}
             </div>
@@ -1024,7 +1036,7 @@ export default function RegisterConferencePage() {
       case 17: // Paragraph (display only)
         return (
           <p className="text-gray-600 bg-gray-50 p-4 rounded-lg">
-            {input.nameEnglish}
+            {inputLabel(input)}
           </p>
         );
 
@@ -1069,34 +1081,33 @@ export default function RegisterConferencePage() {
               </svg>
             </div>
             <h2 className="text-2xl font-bold text-gray-800 mb-4">
-              Registration {paymentData.transactionId ? 'and Payment' : ''} Successful!
+              {t.success.title(Boolean(paymentData.transactionId))}
             </h2>
             <p className="text-gray-600 mb-6">
-              Thank you for registering for the conference. You will receive a
-              confirmation email shortly.
+              {t.success.text}
             </p>
 
             {/* Payment Details */}
             {paymentData.transactionId && (
               <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg text-left">
                 <h3 className="text-sm font-semibold text-green-800 mb-3">
-                  Payment Details
+                  {t.success.paymentDetails}
                 </h3>
                 <div className="space-y-2 text-sm text-gray-700">
                   <div className="flex justify-between">
-                    <span className="text-gray-600">Transaction ID:</span>
+                    <span className="text-gray-600">{t.success.transactionId}</span>
                     <span className="font-mono font-medium">
                       {paymentData.transactionId}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-600">Order ID:</span>
+                    <span className="text-gray-600">{t.success.orderId}</span>
                     <span className="font-mono font-medium">
                       {paymentData.orderId}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-600">Status:</span>
+                    <span className="text-gray-600">{t.success.status}</span>
                     <span className="inline-flex items-center gap-1 text-green-600 font-medium">
                       <svg
                         className="w-4 h-4"
@@ -1109,12 +1120,12 @@ export default function RegisterConferencePage() {
                           clipRule="evenodd"
                         />
                       </svg>
-                      Paid
+                      {t.success.paid}
                     </span>
                   </div>
                 </div>
                 <p className="text-xs text-gray-500 mt-3">
-                  A receipt has been sent to your email address.
+                  {t.success.receipt}
                 </p>
               </div>
             )}
@@ -1123,7 +1134,7 @@ export default function RegisterConferencePage() {
               href="/"
               className="inline-block bg-primary-500 text-white px-6 py-3 rounded-lg hover:bg-primary-600 transition-colors mt-6"
             >
-              Back to Home
+              {t.backHome}
             </Link>
           </div>
         </div>
@@ -1156,24 +1167,24 @@ export default function RegisterConferencePage() {
                   d="M10 19l-7-7m0 0l7-7m-7 7h18"
                 />
               </svg>
-              Back to Home
+              {t.backHome}
             </Link>
           </div>
 
           {/* Header */}
           <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
             <h1 className="text-3xl font-bold text-primary-700 mb-2">
-              Conference Registration
+              {t.title}
             </h1>
             <p className="text-gray-600">
-              Register to attend the MedEdAfrica2026
+              {t.subtitle}
             </p>
           </div>
 
           {loading ? (
             <div className="bg-white rounded-xl shadow-lg p-8 text-center">
               <div className="animate-spin w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading registration form...</p>
+              <p className="text-gray-600">{t.loadingForm}</p>
             </div>
           ) : error ? (
             <div className="bg-white rounded-xl shadow-lg p-8 text-center">
@@ -1182,14 +1193,14 @@ export default function RegisterConferencePage() {
                 onClick={loadRegistrationPage}
                 className="mt-4 bg-primary-500 text-white px-6 py-2 rounded-lg hover:bg-primary-600"
               >
-                Try Again
+                {t.tryAgain}
               </button>
             </div>
           ) : eventType === 'HYBRID' && !attendanceType ? (
             /* Attendance Type Selection */
             <div className="bg-white rounded-xl shadow-lg p-8">
               <h2 className="text-xl font-semibold text-center mb-6">
-                Select Your Attendance Type
+                {t.attendance.title}
               </h2>
               <div className="grid md:grid-cols-2 gap-6">
                 <button
@@ -1218,10 +1229,10 @@ export default function RegisterConferencePage() {
                     </svg>
                   </div>
                   <h3 className="text-lg font-semibold mb-2">
-                    Physical Attendance
+                    {t.attendance.physical}
                   </h3>
                   <p className="text-gray-600 text-sm">
-                    Attend the event in person at the venue
+                    {t.attendance.physicalText}
                   </p>
                 </button>
                 <button
@@ -1244,10 +1255,10 @@ export default function RegisterConferencePage() {
                     </svg>
                   </div>
                   <h3 className="text-lg font-semibold mb-2">
-                    Virtual Attendance
+                    {t.attendance.virtual}
                   </h3>
                   <p className="text-gray-600 text-sm">
-                    Attend the event online from anywhere
+                    {t.attendance.virtualText}
                   </p>
                 </button>
               </div>
@@ -1257,30 +1268,28 @@ export default function RegisterConferencePage() {
             <div className="bg-white rounded-xl shadow-lg p-8">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-semibold">
-                  Select Registration Category
+                  {t.categories.title}
                 </h2>
                 {eventType === 'HYBRID' && (
                   <button
                     onClick={() => setAttendanceType(null)}
                     className="text-primary-600 hover:text-primary-700 text-sm"
                   >
-                    Change attendance type
+                    {t.attendance.change}
                   </button>
                 )}
               </div>
               <p className="text-sm text-gray-700 mb-3">
-                All registration fees are listed in <strong>USD</strong>.{' '}
-                <strong>Early Bird rates apply to registrations completed before May 2026.</strong>{' '}
-                At this time, the platform accepts <strong>card payments only</strong>. Alternative payment
-                options in <strong>Ethiopian Birr (ETB)</strong>, including <strong>Telebirr</strong>, will
-                be available soon, and this page will be updated once enabled.
+                {t.categories.feesIn} <strong>USD</strong>.{' '}
+                <strong>{t.categories.earlyBird}</strong>{' '}
+                {t.categories.cardOnlyBefore} <strong>{t.categories.cardOnly}</strong>
+                {t.categories.cardOnlyAfter} <strong>{t.categories.etb}</strong>
+                {t.categories.including} <strong>Telebirr</strong>
+                {t.categories.soon}
               </p>
               <p className="text-sm text-gray-700 mb-4">
-                <strong>Note:</strong> Any ETB amounts displayed are indicative and may change based on the
-                foreign exchange rate at the time of payment. <strong>Group rates apply to a group of 8.</strong>{' '}
-                Registration includes access to conference sessions and conference materials, optional activities
-                may require separate registration. An automated receipt will be issued after payment, invoices
-                are available on request. For support or payment questions, contact:{' '}
+                <strong>{t.categories.note}</strong> {t.categories.noteText}{' '}
+                <strong>{t.categories.groupRates}</strong> {t.categories.includes}{' '}
                 <a href="mailto:mededafrica@coms-africa.org" className="text-primary-600 hover:underline">
                   mededafrica@coms-africa.org
                 </a>
@@ -1290,15 +1299,14 @@ export default function RegisterConferencePage() {
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
                 </svg>
                 <p className="text-sm text-blue-800">
-                  <strong>Paying in Ethiopian Birr (ETB)?</strong> Local delegates paying in ETB
-                  (including Telebirr and bank transfer) should use the{' '}
+                  <strong>{t.categories.payingEtb}</strong> {t.categories.payingEtbText}{' '}
                   <Link
                     href="/etb-payment"
                     className="font-semibold text-blue-700 underline hover:text-blue-900"
                   >
-                    Local Delegate (ETB) Payment page
+                    {t.categories.etbPage}
                   </Link>{' '}
-                  instead of this form.
+                  {t.categories.insteadOfForm}
                 </p>
               </div>
               <div className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg px-4 py-3 mb-6">
@@ -1306,12 +1314,12 @@ export default function RegisterConferencePage() {
                   <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                 </svg>
                 <p className="text-sm text-red-800">
-                  <strong>Registration fees are non-refundable.</strong> Please ensure you have reviewed your selection before proceeding with payment.
+                  <strong>{t.categories.nonRefundable}</strong> {t.categories.nonRefundableText}
                 </p>
               </div>
               {categories.length === 0 ? (
                 <p className="text-gray-600 text-center py-8">
-                  No registration categories available at this time.
+                  {t.categories.none}
                 </p>
               ) : (
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1324,19 +1332,19 @@ export default function RegisterConferencePage() {
                       >
                         {isFree && (
                           <div className="absolute top-0 right-0 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
-                            FREE
+                            {t.categories.free}
                           </div>
                         )}
                         <h3 className="text-lg font-semibold mb-2">
-                          {category.name_english}
+                          {pick(category.name_english, category.name_french)}
                         </h3>
                         <p className={`text-2xl font-bold mb-4 ${isFree ? 'text-green-600' : 'text-primary-600'}`}>
                           {category.fee}
                         </p>
                         <p className="text-sm text-gray-600 mb-4">
                           {category.early_payment_date
-                            ? `Early bird ends: ${category.early_payment_date}`
-                            : `Registration closes: ${category.end_date}`}
+                            ? t.categories.earlyBirdEnds(category.early_payment_date)
+                            : t.categories.closes(category.end_date)}
                         </p>
                         <button
                           onClick={() => handleRegisterClick(category)}
@@ -1361,7 +1369,7 @@ export default function RegisterConferencePage() {
                               />
                             </svg>
                           )}
-                          Register
+                          {t.categories.register}
                         </button>
                       </div>
                     );
@@ -1381,9 +1389,9 @@ export default function RegisterConferencePage() {
                       formGroups.forEach((group, index) => {
                         // Insert "Group Members" tab before the last form group
                         if (isGroupRegistration && index === groupMembersStepIndex) {
-                          tabs.push({ key: 'group-members', label: 'Group Members' });
+                          tabs.push({ key: 'group-members', label: t.guests.tab });
                         }
-                        tabs.push({ key: `group-${index}`, label: group.group.name });
+                        tabs.push({ key: `group-${index}`, label: pick(group.group.name, group.group.nameFrench) });
                       });
                       return tabs.map((tab, index) => (
                         <button
@@ -1424,7 +1432,7 @@ export default function RegisterConferencePage() {
                       </svg>
                       <div className="flex-1">
                         <h3 className="text-sm font-semibold text-red-800 mb-2">
-                          Please fix the following errors:
+                          {t.form.fixErrors}
                         </h3>
                         <ul className="list-disc list-inside text-red-700 text-sm space-y-1">
                           {formErrors.map((error, index) => (
@@ -1442,16 +1450,16 @@ export default function RegisterConferencePage() {
                     {/* Header */}
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-lg font-semibold text-gray-800">
-                        Group Members
+                        {t.guests.title}
                       </h3>
                       <span className="text-sm text-gray-500">
-                        {guests.length} guest{guests.length !== 1 ? 's' : ''} added
+                        {t.guests.added(guests.length)}
                       </span>
                     </div>
 
                     {/* Tab Navigation */}
                     <div className="border-b border-gray-200">
-                      <nav className="flex gap-2" aria-label="Input method">
+                      <nav className="flex gap-2" aria-label={t.guests.inputMethod}>
                         <button
                           type="button"
                           onClick={() => switchInputMethod('manual')}
@@ -1461,7 +1469,7 @@ export default function RegisterConferencePage() {
                               : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                           }`}
                         >
-                          Manual Entry
+                          {t.guests.manual}
                         </button>
                         <button
                           type="button"
@@ -1472,7 +1480,7 @@ export default function RegisterConferencePage() {
                               : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                           }`}
                         >
-                          Excel Upload
+                          {t.guests.excel}
                         </button>
                       </nav>
                     </div>
@@ -1481,7 +1489,7 @@ export default function RegisterConferencePage() {
                     {inputMethod === 'manual' && (
                       <>
                         <p className="text-sm text-gray-600">
-                          Add the details of the guests you would like to invite to register as part of your group.
+                          {t.guests.intro}
                         </p>
 
                         {guests.map((guest, index) => (
@@ -1491,7 +1499,7 @@ export default function RegisterConferencePage() {
                           >
                             <div className="flex items-center justify-between mb-3">
                               <span className="text-sm font-medium text-gray-700">
-                                Guest {index + 1}
+                                {t.guests.guest(index + 1)}
                               </span>
                               {guests.length > 1 && (
                                 <button
@@ -1502,7 +1510,7 @@ export default function RegisterConferencePage() {
                                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                   </svg>
-                                  Remove
+                                  {t.guests.remove}
                                 </button>
                               )}
                             </div>
@@ -1510,7 +1518,7 @@ export default function RegisterConferencePage() {
                               <div className="grid md:grid-cols-3 gap-4">
                                 <div>
                                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    First Name <span className="text-red-500">*</span>
+                                    {t.guests.firstName} <span className="text-red-500">*</span>
                                   </label>
                                   <input
                                     type="text"
@@ -1521,7 +1529,7 @@ export default function RegisterConferencePage() {
                                         ? 'border-red-500 focus:ring-red-500'
                                         : 'border-gray-300 focus:ring-primary-500 focus:border-transparent'
                                     }`}
-                                    placeholder="First name"
+                                    placeholder={t.guests.firstNamePlaceholder}
                                   />
                                   {guestErrors[index]?.firstName && (
                                     <p className="mt-1 text-sm text-red-600">{guestErrors[index].firstName}</p>
@@ -1529,7 +1537,7 @@ export default function RegisterConferencePage() {
                                 </div>
                                 <div>
                                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Last Name <span className="text-red-500">*</span>
+                                    {t.guests.lastName} <span className="text-red-500">*</span>
                                   </label>
                                   <input
                                     type="text"
@@ -1540,7 +1548,7 @@ export default function RegisterConferencePage() {
                                         ? 'border-red-500 focus:ring-red-500'
                                         : 'border-gray-300 focus:ring-primary-500 focus:border-transparent'
                                     }`}
-                                    placeholder="Last name"
+                                    placeholder={t.guests.lastNamePlaceholder}
                                   />
                                   {guestErrors[index]?.lastName && (
                                     <p className="mt-1 text-sm text-red-600">{guestErrors[index].lastName}</p>
@@ -1548,7 +1556,7 @@ export default function RegisterConferencePage() {
                                 </div>
                                 <div>
                                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Email <span className="text-red-500">*</span>
+                                    {t.guests.email} <span className="text-red-500">*</span>
                                   </label>
                                   <input
                                     type="email"
@@ -1559,7 +1567,7 @@ export default function RegisterConferencePage() {
                                         ? 'border-red-500 focus:ring-red-500'
                                         : 'border-gray-300 focus:ring-primary-500 focus:border-transparent'
                                     }`}
-                                    placeholder="email@example.com"
+                                    placeholder={t.guests.emailPlaceholder}
                                   />
                                   {guestErrors[index]?.email && (
                                     <p className="mt-1 text-sm text-red-600">{guestErrors[index].email}</p>
@@ -1568,7 +1576,7 @@ export default function RegisterConferencePage() {
                               </div>
                               <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                  Registration Category <span className="text-red-500">*</span>
+                                  {t.guests.category} <span className="text-red-500">*</span>
                                 </label>
                                 <select
                                   value={guest.categoryId}
@@ -1579,10 +1587,10 @@ export default function RegisterConferencePage() {
                                       : 'border-gray-300 focus:ring-primary-500 focus:border-transparent'
                                   }`}
                                 >
-                                  <option value="0">-- Select Category --</option>
+                                  <option value="0">{t.guests.selectCategory}</option>
                                   {categories.map((cat) => (
                                     <option key={cat.id} value={cat.id}>
-                                      {cat.name_english} ({cat.fee})
+                                      {pick(cat.name_english, cat.name_french)} ({cat.fee})
                                     </option>
                                   ))}
                                 </select>
@@ -1602,7 +1610,7 @@ export default function RegisterConferencePage() {
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                           </svg>
-                          Add Another Guest
+                          {t.guests.add}
                         </button>
                       </>
                     )}
@@ -1616,12 +1624,12 @@ export default function RegisterConferencePage() {
                             {/* Info Card */}
                             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                               <h4 className="text-sm font-medium text-blue-900 mb-2">
-                                Excel Upload Requirements
+                                {t.guests.excelTitle}
                               </h4>
                               <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-                                <li>File must be in CSV, XLSX, or XLS format</li>
-                                <li>Should contain columns for Email, First Name, and Last Name</li>
-                                <li>First row should contain column headers</li>
+                                {t.guests.excelRules.map((rule) => (
+                                  <li key={rule}>{rule}</li>
+                                ))}
                               </ul>
                             </div>
 
@@ -1652,10 +1660,10 @@ export default function RegisterConferencePage() {
                                   />
                                 </svg>
                                 <span className="text-sm font-medium text-gray-700 mb-1">
-                                  Click to upload or drag and drop
+                                  {t.guests.upload}
                                 </span>
                                 <span className="text-xs text-gray-500">
-                                  CSV, XLSX, or XLS files only
+                                  {t.guests.fileTypes}
                                 </span>
                               </label>
                             </div>
@@ -1679,7 +1687,7 @@ export default function RegisterConferencePage() {
                                   {excelFileName}
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                  {excelRawData.length} row{excelRawData.length !== 1 ? 's' : ''} found
+                                  {t.guests.rows(excelRawData.length)}
                                 </p>
                               </div>
                               <button
@@ -1687,20 +1695,20 @@ export default function RegisterConferencePage() {
                                 onClick={resetExcelUpload}
                                 className="text-sm text-primary-600 hover:text-primary-700 font-medium"
                               >
-                                Change File
+                                {t.guests.changeFile}
                               </button>
                             </div>
 
                             {/* Column Mapping */}
                             <div>
                               <h4 className="text-sm font-medium text-gray-900 mb-4">
-                                Map your columns to the required fields
+                                {t.guests.mapTitle}
                               </h4>
                               <div className="grid md:grid-cols-3 gap-4">
                                 {/* Email Mapping */}
                                 <div>
                                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Email Column <span className="text-red-500">*</span>
+                                    {t.guests.emailColumn} <span className="text-red-500">*</span>
                                   </label>
                                   <select
                                     value={excelColumnMapping.email}
@@ -1711,7 +1719,7 @@ export default function RegisterConferencePage() {
                                         : 'border-gray-300'
                                     }`}
                                   >
-                                    <option value="">-- Select Column --</option>
+                                    <option value="">{t.guests.selectColumn}</option>
                                     {getUnmappedExcelColumns('email').map((col) => (
                                       <option key={col} value={col}>
                                         {col}
@@ -1728,7 +1736,7 @@ export default function RegisterConferencePage() {
                                 {/* First Name Mapping */}
                                 <div>
                                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    First Name Column <span className="text-red-500">*</span>
+                                    {t.guests.firstNameColumn} <span className="text-red-500">*</span>
                                   </label>
                                   <select
                                     value={excelColumnMapping.firstName}
@@ -1739,7 +1747,7 @@ export default function RegisterConferencePage() {
                                         : 'border-gray-300'
                                     }`}
                                   >
-                                    <option value="">-- Select Column --</option>
+                                    <option value="">{t.guests.selectColumn}</option>
                                     {getUnmappedExcelColumns('firstName').map((col) => (
                                       <option key={col} value={col}>
                                         {col}
@@ -1756,7 +1764,7 @@ export default function RegisterConferencePage() {
                                 {/* Last Name Mapping */}
                                 <div>
                                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Last Name Column <span className="text-red-500">*</span>
+                                    {t.guests.lastNameColumn} <span className="text-red-500">*</span>
                                   </label>
                                   <select
                                     value={excelColumnMapping.lastName}
@@ -1767,7 +1775,7 @@ export default function RegisterConferencePage() {
                                         : 'border-gray-300'
                                     }`}
                                   >
-                                    <option value="">-- Select Column --</option>
+                                    <option value="">{t.guests.selectColumn}</option>
                                     {getUnmappedExcelColumns('lastName').map((col) => (
                                       <option key={col} value={col}>
                                         {col}
@@ -1786,20 +1794,20 @@ export default function RegisterConferencePage() {
                             {/* Preview Table */}
                             <div>
                               <h4 className="text-sm font-medium text-gray-900 mb-2">
-                                Preview (first 3 rows)
+                                {t.guests.preview}
                               </h4>
                               <div className="overflow-x-auto border border-gray-200 rounded-lg">
                                 <table className="min-w-full divide-y divide-gray-200">
                                   <thead className="bg-gray-50">
                                     <tr>
                                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                                        Email
+                                        {t.guests.email}
                                       </th>
                                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                                        First Name
+                                        {t.guests.firstName}
                                       </th>
                                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                                        Last Name
+                                        {t.guests.lastName}
                                       </th>
                                     </tr>
                                   </thead>
@@ -1841,14 +1849,14 @@ export default function RegisterConferencePage() {
                                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                                 }`}
                               >
-                                Continue
+                                {t.guests.continue}
                               </button>
                               <button
                                 type="button"
                                 onClick={resetExcelUpload}
                                 className="px-6 py-2 border border-gray-300 rounded-lg font-medium text-sm text-gray-700 hover:bg-gray-50"
                               >
-                                Cancel
+                                {t.form.cancel}
                               </button>
                             </div>
                           </div>
@@ -1861,10 +1869,10 @@ export default function RegisterConferencePage() {
                             <div className="flex items-center justify-between">
                               <div>
                                 <h4 className="text-sm font-medium text-gray-900">
-                                  Review Imported Guests
+                                  {t.guests.reviewTitle}
                                 </h4>
                                 <p className="text-xs text-gray-500 mt-1">
-                                  {guests.length} guest{guests.length !== 1 ? 's' : ''} imported successfully
+                                  {t.guests.imported(guests.length)}
                                 </p>
                               </div>
                               <button
@@ -1872,7 +1880,7 @@ export default function RegisterConferencePage() {
                                 onClick={() => setExcelMappingConfirmed(false)}
                                 className="text-sm text-primary-600 hover:text-primary-700 font-medium"
                               >
-                                ← Back to Mapping
+                                {t.guests.backToMapping}
                               </button>
                             </div>
 
@@ -1892,19 +1900,19 @@ export default function RegisterConferencePage() {
                                       #
                                     </th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                                      Email
+                                      {t.guests.email}
                                     </th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                                      First Name
+                                      {t.guests.firstName}
                                     </th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                                      Last Name
+                                      {t.guests.lastName}
                                     </th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                                      Category
+                                      {t.guests.categoryColumn}
                                     </th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                                      Actions
+                                      {t.guests.actions}
                                     </th>
                                   </tr>
                                 </thead>
@@ -1933,10 +1941,10 @@ export default function RegisterConferencePage() {
                                               : 'border-gray-300 focus:ring-primary-500'
                                           }`}
                                         >
-                                          <option value="">Select Category</option>
+                                          <option value="">{t.guests.selectCategoryShort}</option>
                                           {categories.map((cat) => (
                                             <option key={cat.id} value={cat.id}>
-                                              {cat.name_english} - {cat.fee}
+                                              {pick(cat.name_english, cat.name_french)} - {cat.fee}
                                             </option>
                                           ))}
                                         </select>
@@ -1952,7 +1960,7 @@ export default function RegisterConferencePage() {
                                           onClick={() => removeGuest(index)}
                                           className="text-red-600 hover:text-red-800 font-medium"
                                         >
-                                          Remove
+                                          {t.guests.remove}
                                         </button>
                                       </td>
                                     </tr>
@@ -1964,7 +1972,7 @@ export default function RegisterConferencePage() {
                             {/* Info Message */}
                             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                               <p className="text-sm text-blue-800">
-                                ℹ️ You can remove individual guests from the table above. Click "Next" below to proceed with the registration.
+                                {t.guests.reviewHint}
                               </p>
                             </div>
                           </div>
@@ -1975,7 +1983,7 @@ export default function RegisterConferencePage() {
                 ) : formGroups[actualFormGroupIndex] ? (
                   <div className="space-y-6">
                     <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                      {formGroups[actualFormGroupIndex].group.name}
+                      {pick(formGroups[actualFormGroupIndex].group.name, formGroups[actualFormGroupIndex].group.nameFrench)}
                     </h3>
                     {formGroups[actualFormGroupIndex].inputs.map(
                       ({ input, options, value }) => (
@@ -1985,7 +1993,7 @@ export default function RegisterConferencePage() {
                               htmlFor={input.inputcode}
                               className="block text-sm font-medium text-gray-700 mb-2"
                             >
-                              {input.nameEnglish}
+                              {inputLabel(input)}
                               {input.is_mandatory === 'YES' && (
                                 <span className="text-red-500 ml-1">*</span>
                               )}
@@ -2005,10 +2013,10 @@ export default function RegisterConferencePage() {
                       <div className="animate-spin w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full"></div>
                       <div>
                         <p className="text-sm font-medium text-blue-800">
-                          Processing Payment
+                          {t.form.processingPayment}
                         </p>
                         <p className="text-xs text-blue-600">
-                          Please complete the payment in the popup window...
+                          {t.form.completePopup}
                         </p>
                       </div>
                     </div>
@@ -2032,21 +2040,21 @@ export default function RegisterConferencePage() {
                       </svg>
                       <div className="flex-1">
                         <p className="text-sm font-medium text-amber-800 mb-1">
-                          Payment Required
+                          {t.form.paymentRequired}
                         </p>
                         <p className="text-sm text-amber-700">
                           {isGroupRegistration ? (
                             <>
-                              Total registration fee for {totalParticipants} participants: <span className="font-semibold">{extractCurrency(selectedCategory.fee)} {getPaymentAmount(selectedCategory.fee).toLocaleString()}</span>
+                              {t.form.groupTotal(totalParticipants)} <span className="font-semibold">{extractCurrency(selectedCategory.fee)} {getPaymentAmount(selectedCategory.fee).toLocaleString()}</span>
                             </>
                           ) : (
                             <>
-                              Registration fee: <span className="font-semibold">{selectedCategory.fee}</span>
+                              {t.form.fee} <span className="font-semibold">{selectedCategory.fee}</span>
                             </>
                           )}
                         </p>
                         <p className="text-xs text-amber-600 mt-1">
-                          You will be redirected to a secure payment page after clicking Submit.
+                          {t.form.redirect}
                         </p>
                       </div>
                     </div>
@@ -2063,7 +2071,7 @@ export default function RegisterConferencePage() {
                         disabled={submitting || processingPayment}
                         className="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        Previous
+                        {t.form.previous}
                       </button>
                     ) : (
                       <button
@@ -2072,7 +2080,7 @@ export default function RegisterConferencePage() {
                         disabled={submitting || processingPayment}
                         className="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        Change Category
+                        {t.form.changeCategory}
                       </button>
                     )}
                   </div>
@@ -2084,7 +2092,7 @@ export default function RegisterConferencePage() {
                         disabled={submitting || processingPayment}
                         className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        Next
+                        {t.form.next}
                       </button>
                     ) : (
                       <button
@@ -2095,12 +2103,12 @@ export default function RegisterConferencePage() {
                         {processingPayment ? (
                           <>
                             <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
-                            Processing Payment...
+                            {t.form.processing}
                           </>
                         ) : submitting ? (
                           <>
                             <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
-                            Submitting...
+                            {t.form.submitting}
                           </>
                         ) : (
                           <>
@@ -2119,7 +2127,7 @@ export default function RegisterConferencePage() {
                                 />
                               </svg>
                             )}
-                            {paymentRequired ? 'Proceed to Payment' : 'Submit Registration'}
+                            {paymentRequired ? t.form.proceed : t.form.submit}
                           </>
                         )}
                       </button>
@@ -2138,10 +2146,10 @@ export default function RegisterConferencePage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6">
             <h2 className="text-xl font-bold text-gray-800 mb-2 text-center">
-              How would you like to register?
+              {t.type.title}
             </h2>
             <p className="text-sm text-gray-500 text-center mb-6">
-              Choose your registration type to continue
+              {t.type.subtitle}
             </p>
             <div className="grid grid-cols-2 gap-4">
               {/* Single Registration */}
@@ -2154,9 +2162,9 @@ export default function RegisterConferencePage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                 </div>
-                <h3 className="text-base font-semibold mb-1">Single</h3>
+                <h3 className="text-base font-semibold mb-1">{t.type.single}</h3>
                 <p className="text-xs text-gray-500">
-                  Register yourself only
+                  {t.type.singleText}
                 </p>
               </button>
 
@@ -2170,9 +2178,9 @@ export default function RegisterConferencePage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
                 </div>
-                <h3 className="text-base font-semibold mb-1">Group</h3>
+                <h3 className="text-base font-semibold mb-1">{t.type.group}</h3>
                 <p className="text-xs text-gray-500">
-                  Register with guests
+                  {t.type.groupText}
                 </p>
               </button>
             </div>
@@ -2184,7 +2192,7 @@ export default function RegisterConferencePage() {
               }}
               className="w-full mt-4 py-2 text-sm text-gray-500 hover:text-gray-700 transition-colors"
             >
-              Cancel
+              {t.form.cancel}
             </button>
           </div>
         </div>
@@ -2196,7 +2204,7 @@ export default function RegisterConferencePage() {
           session={paymentSession}
           amount={getPaymentAmount(selectedCategory?.fee || '0')}
           currency={extractCurrency(selectedCategory?.fee || 'USD')}
-          categoryName={selectedCategory?.name_english || ''}
+          categoryName={selectedCategory ? pick(selectedCategory.name_english, selectedCategory.name_french) : ''}
           customerEmail={(formValues['input_id_52307'] as string) || ''}
           isOpen={showPaymentModal}
           onClose={() => {

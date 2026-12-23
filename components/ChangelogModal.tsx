@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { abstractsApi } from '@/lib/api';
 import type { Changelog, AbstractHistory } from '@/lib/types';
+import { useLanguage } from '@/components/LanguageProvider';
+import { formatDate, formatDateTime } from '@/lib/i18n/format';
 
 interface ChangelogModalProps {
   abstractId: number;
@@ -11,6 +13,8 @@ interface ChangelogModalProps {
 }
 
 export default function ChangelogModal({ abstractId, isOpen, onClose }: ChangelogModalProps) {
+  const { locale, m } = useLanguage();
+  const t = m.account.changelog;
   const [changelog, setChangelog] = useState<Changelog | null>(null);
   const [history, setHistory] = useState<AbstractHistory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,32 +64,17 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
       }
 
       if (!changelogResponse.data && !historyResponse.data) {
-        setError('Unable to load data');
+        setError(t.unable);
       }
     } catch (err) {
-      setError('Failed to load data');
+      setError(t.failed);
     } finally {
       setLoading(false);
     }
   };
 
   const getFieldLabel = (field: string): string => {
-    const labels: Record<string, string> = {
-      title: 'Title',
-      subThemeCategory: 'Sub-Theme Category',
-      presentationType: 'Presentation Type',
-      authorInformation: 'Author Information',
-      presenterFullName: 'Presenter Name',
-      presenterEmail: 'Presenter Email',
-      presenterPhone: 'Presenter Phone',
-      presenterInstitution: 'Presenter Institution',
-      presenterCountry: 'Presenter Country',
-      deanContact: 'Dean Contact',
-      abstractBody: 'Abstract Body',
-      status: 'Status',
-      reviewNote: 'Review Note',
-    };
-    return labels[field] || field;
+    return t.fields[field] || field;
   };
 
   const stripHtmlTags = (html: string): string => {
@@ -102,7 +91,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
   };
 
   const formatValue = (value: any, truncate: boolean = true): string => {
-    if (value === null || value === undefined) return 'N/A';
+    if (value === null || value === undefined) return t.na;
     if (typeof value === 'object') return JSON.stringify(value, null, 2);
 
     const stringValue = String(value);
@@ -124,10 +113,10 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
     changeType: string,
   ): { label: string; color: string } => {
     const types: Record<string, { label: string; color: string }> = {
-      created: { label: 'Created', color: 'bg-blue-100 text-blue-800' },
-      updated: { label: 'Updated', color: 'bg-yellow-100 text-yellow-800' },
+      created: { label: t.types.created, color: 'bg-blue-100 text-blue-800' },
+      updated: { label: t.types.updated, color: 'bg-yellow-100 text-yellow-800' },
       status_changed: {
-        label: 'Status Changed',
+        label: t.types.status_changed,
         color: 'bg-purple-100 text-purple-800',
       },
     };
@@ -153,11 +142,11 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
       <div className="relative bg-white rounded-xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="text-xl font-bold text-gray-800">History & Changelog</h2>
+          <h2 className="text-xl font-bold text-gray-800">{t.title}</h2>
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-            aria-label="Close modal"
+            aria-label={m.account.close}
           >
             <svg
               className="w-5 h-5 text-gray-500"
@@ -185,7 +174,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            Changelog
+            {t.tabChangelog}
             {changelog && (
               <span className="ml-2 px-2 py-0.5 text-xs bg-gray-100 rounded-full">
                 {changelog.changes.length}
@@ -200,7 +189,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            Raw History
+            {t.tabHistory}
             {history.length > 0 && (
               <span className="ml-2 px-2 py-0.5 text-xs bg-gray-100 rounded-full">
                 {history.length}
@@ -213,7 +202,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
         <div className="flex-1 overflow-y-auto p-6">
           {loading ? (
             <div className="text-center text-gray-500 py-8">
-              Loading...
+              {m.account.loading}
             </div>
           ) : error ? (
             <div className="text-center text-gray-500 py-8">
@@ -226,19 +215,19 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
               {changelog?.currentVersion && (
                 <div className="bg-primary-50 border border-primary-200 rounded-lg p-4 mb-6">
                   <h3 className="text-sm font-semibold text-primary-700 mb-2">
-                    Current Version
+                    {t.current}
                   </h3>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <span className="text-gray-600">Status:</span>
+                      <span className="text-gray-600">{t.status}</span>
                       <span className="ml-2 font-medium text-gray-900">
-                        {changelog.currentVersion.status}
+                        {m.account.status[changelog.currentVersion.status] ?? changelog.currentVersion.status}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-600">Last Updated:</span>
+                      <span className="text-gray-600">{t.lastUpdated}</span>
                       <span className="ml-2 font-medium text-gray-900">
-                        {new Date(changelog.currentVersion.updatedAt).toLocaleDateString()}
+                        {formatDate(changelog.currentVersion.updatedAt, locale)}
                       </span>
                     </div>
                   </div>
@@ -249,7 +238,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
               <div className="space-y-6">
                 {!changelog || changelog.changes.length === 0 ? (
                   <div className="text-center text-gray-500 py-8">
-                    No changes recorded yet
+                    {t.none}
                   </div>
                 ) : (
                   changelog.changes.map((change, index) => {
@@ -268,11 +257,11 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
                                 {changeTypeInfo.label}
                               </span>
                               <span className="text-sm font-medium text-gray-700">
-                                by {change.changedBy}
+                                {t.by(change.changedBy)}
                               </span>
                             </div>
                             <p className="text-xs text-gray-500">
-                              {new Date(change.changedAt).toLocaleString()}
+                              {formatDateTime(change.changedAt, locale)}
                             </p>
                           </div>
                         </div>
@@ -307,7 +296,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
               <div className="space-y-6">
                 {history.length === 0 ? (
                   <div className="text-center text-gray-500 py-8">
-                    No history records found
+                    {t.noHistory}
                   </div>
                 ) : (
                   history.map((entry) => {
@@ -329,11 +318,11 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
                                 {changeTypeInfo.label}
                               </span>
                               <span className="text-sm font-medium text-gray-700">
-                                by {entry.changedBy}
+                                {t.by(entry.changedBy)}
                               </span>
                             </div>
                             <p className="text-xs text-gray-500">
-                              {new Date(entry.createdAt).toLocaleString()}
+                              {formatDateTime(entry.createdAt, locale)}
                             </p>
                           </div>
                           <span className="text-xs text-gray-400">
@@ -361,7 +350,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
                                   {oldValue !== undefined && oldValue !== null && (
                                     <div className="mb-2">
                                       <span className="text-xs text-gray-600 uppercase font-medium">
-                                        Old:
+                                        {t.old}
                                       </span>
                                       <div className="mt-1 p-2 bg-red-50 border border-red-200 rounded text-gray-700 line-through">
                                         {formatValue(oldValue)}
@@ -372,7 +361,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
                                   {/* New value */}
                                   <div>
                                     <span className="text-xs text-gray-600 uppercase font-medium">
-                                      {oldValue !== undefined && oldValue !== null ? 'New:' : 'Value:'}
+                                      {oldValue !== undefined && oldValue !== null ? t.new : t.value}
                                     </span>
                                     <div className="mt-1 p-2 bg-green-50 border border-green-200 rounded text-gray-900 font-medium">
                                       {formatValue(newValue)}
@@ -384,7 +373,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
                           </div>
                         ) : (
                           <div className="text-sm text-gray-500 italic">
-                            No field changes recorded
+                            {t.noFields}
                           </div>
                         )}
                       </div>
@@ -402,7 +391,7 @@ export default function ChangelogModal({ abstractId, isOpen, onClose }: Changelo
             onClick={onClose}
             className="w-full px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors font-medium"
           >
-            Close
+            {m.account.close}
           </button>
         </div>
       </div>

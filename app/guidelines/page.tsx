@@ -2,77 +2,35 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
+import { getLocale, getMessages } from '@/lib/i18n/server'
 import {
   CONTACT_EMAIL,
-  KEY_DATES,
   MAX_ABSTRACT_WORDS,
   MAX_TITLE_WORDS,
   SUB_THEMES,
+  keyDates,
+  subThemeText,
 } from '@/lib/submission'
 
-export const metadata: Metadata = {
-  title: 'Submission Guidelines | MedEdAfrica 2027',
-  description: 'Call for abstracts and submission guidelines for MedEdAfrica 2027',
+export async function generateMetadata(): Promise<Metadata> {
+  const { guidelines } = await getMessages()
+  return { title: guidelines.metaTitle, description: guidelines.metaDescription }
 }
 
-const LIMITS = [
-  { figure: MAX_TITLE_WORDS, unit: 'words', detail: 'Maximum title length, with no abbreviations' },
-  { figure: MAX_ABSTRACT_WORDS, unit: 'words', detail: 'Maximum length, not counting the title, authors and affiliations' },
-  {
-    figure: 2,
-    unit: 'presentations',
-    detail: 'Submit as many abstracts as you want, but each presenter can present only two',
-  },
-]
+const SECTION_IDS = {
+  about: 'about',
+  theme: 'theme',
+  subThemes: 'sub-themes',
+  who: 'who',
+  format: 'format',
+  structure: 'structure',
+  review: 'review',
+  scholarships: 'scholarships',
+  plagiarism: 'plagiarism',
+  contact: 'contact',
+} as const
 
-const FORMAT_RULES = [
-  { rule: 'Language', requirement: 'English or French' },
-  { rule: 'Sub-theme', requirement: 'Name one of the four sub-themes' },
-  { rule: 'Presentation', requirement: 'State a preference: oral abstract presentation, poster abstract presentation or workshop' },
-  { rule: 'Content', requirement: 'No tables, figures or references in the abstract text' },
-  {
-    rule: 'Authors',
-    requirement: "Name the presenting author; give every author's name, institution and country",
-  },
-]
-
-const ABSTRACT_HEADINGS = [
-  { name: 'Background', description: 'the problem and the aim of the work.' },
-  {
-    name: 'Methods',
-    description: 'the design, setting, participants and how data were collected and analysed.',
-  },
-  { name: 'Results', description: 'the main findings, with numbers.' },
-  { name: 'Conclusion', description: 'what the findings mean and what others can apply.' },
-]
-
-const REVIEW_CRITERIA = [
-  'Fit with the 2027 theme and the chosen sub-theme',
-  'Originality and relevance to African medical education settings',
-  'Soundness of the methods or approach',
-  'Strength and clarity of the results or outcomes',
-  'Usefulness to other schools and health systems',
-]
-
-const WORKSHOP_HEADINGS = [
-  'Background',
-  'Innovation or intervention',
-  'Outcomes or lessons learned',
-  'Next steps',
-]
-
-const CONTENTS = [
-  { id: 'about', title: 'About COMS-A and MedEdAfrica' },
-  { id: 'theme', title: 'The 2027 theme' },
-  { id: 'sub-themes', title: 'Sub-themes' },
-  { id: 'who', title: 'Who can submit' },
-  { id: 'format', title: 'Format' },
-  { id: 'structure', title: 'Structure' },
-  { id: 'review', title: 'Review' },
-  { id: 'scholarships', title: 'Scholarships' },
-  { id: 'plagiarism', title: 'Plagiarism' },
-  { id: 'contact', title: 'Contact' },
-]
+type SectionKey = keyof typeof SECTION_IDS
 
 // The four colours of the MedEdAfrica logo
 const LOGO_COLORS = ['bg-primary-500', 'bg-primary-light', 'bg-accent-green', 'bg-accent-red']
@@ -81,18 +39,25 @@ const LINK_CLASS = 'text-primary-600 underline underline-offset-4 hover:text-pri
 const FOCUS_CLASS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-light'
 
-function Section({ id, children }: { id: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-28 xl:scroll-mt-32 space-y-5">
-      <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-primary-700">
-        {CONTENTS.find((section) => section.id === id)?.title}
-      </h2>
+      <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-primary-700">{title}</h2>
       {children}
     </section>
   )
 }
 
-export default function GuidelinesPage() {
+export default async function GuidelinesPage() {
+  const locale = await getLocale()
+  const { guidelines: g } = await getMessages()
+  const sections = (Object.keys(SECTION_IDS) as SectionKey[]).map((key) => ({
+    key,
+    id: SECTION_IDS[key],
+    title: g.sections[key],
+  }))
+  const section = (key: SectionKey) => ({ id: SECTION_IDS[key], title: g.sections[key] })
+
   return (
     <div className="min-h-screen bg-white flex flex-col">
       <Header />
@@ -101,17 +66,15 @@ export default function GuidelinesPage() {
           <div className="max-w-6xl mx-auto px-4 pt-14 pb-28 md:pt-20 md:pb-36">
             <div className="max-w-2xl">
               <p className="text-lg font-medium text-primary-100">MedEdAfrica 2027</p>
-              <h1 className="mt-2 text-4xl md:text-6xl font-bold tracking-tight">
-                Submission guidelines
-              </h1>
+              <h1 className="mt-2 text-4xl md:text-6xl font-bold tracking-tight">{g.title}</h1>
               <p className="mt-5 text-lg md:text-xl text-primary-100 leading-relaxed max-w-xl">
-                12–14 July 2027 in Windhoek, Namibia, hosted with the University of Namibia (UNAM).
+                {g.intro}
               </p>
               <Link
                 href="/submit"
                 className={`inline-block mt-8 px-7 py-3.5 bg-white text-primary-700 rounded-lg font-semibold hover:bg-primary-50 active:translate-y-px transition ${FOCUS_CLASS}`}
               >
-                Submit an abstract
+                {g.submit}
               </Link>
             </div>
           </div>
@@ -119,10 +82,10 @@ export default function GuidelinesPage() {
 
         <div className="max-w-6xl mx-auto px-4">
           <dl
-            aria-label="Key dates"
+            aria-label={g.keyDates}
             className="relative -mt-14 md:-mt-16 bg-white rounded-xl shadow-xl shadow-primary-800/15 grid sm:grid-cols-2 lg:grid-cols-4 overflow-hidden"
           >
-            {KEY_DATES.map(({ step, date }, index) => (
+            {keyDates(locale).map(({ step, date }, index) => (
               <div key={step} className="relative px-6 py-6 md:py-8">
                 <span
                   aria-hidden="true"
@@ -135,11 +98,11 @@ export default function GuidelinesPage() {
           </dl>
 
           <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16 py-14 md:py-20">
-            <nav aria-label="On this page" className="hidden lg:block">
+            <nav aria-label={g.onThisPage} className="hidden lg:block">
               <div className="sticky top-32">
-                <p className="font-semibold text-gray-900 mb-3">On this page</p>
+                <p className="font-semibold text-gray-900 mb-3">{g.onThisPage}</p>
                 <ul className="border-l border-gray-200">
-                  {CONTENTS.map(({ id, title }) => (
+                  {sections.map(({ id, title }) => (
                     <li key={id}>
                       <a
                         href={`#${id}`}
@@ -154,88 +117,66 @@ export default function GuidelinesPage() {
             </nav>
 
             <div className="space-y-16 md:space-y-20 text-gray-700 leading-relaxed">
-              <Section id="about">
-                <p className="max-w-prose">
-                  The Consortium of Medical Schools Africa (COMS-A) is a continental network of nearly
-                  200 African medical schools. It works to strengthen the quality, leadership and
-                  African ownership of health professions education, so that Africa trains the health
-                  workforce its people need.
-                </p>
-                <p className="max-w-prose">
-                  MedEdAfrica, the Advancing Medical Education in Africa Conference, is COMS-A&apos;s
-                  flagship meeting. It brings together medical schools, ministries of health and
-                  education, regulators, faculty, students, researchers and partners to share what works
-                  in medical education on the continent. The second edition took place in Addis Ababa,
-                  Ethiopia, in July 2026, with the Ethiopia Ministry of Health.
-                </p>
-                <p className="max-w-prose">
-                  The third edition, MedEdAfrica 2027, will be held in Windhoek, Namibia, on 12–14 July
-                  2027, co-hosted with the University of Namibia (UNAM).
-                </p>
+              <Section {...section('about')}>
+                {g.about.map((paragraph) => (
+                  <p key={paragraph} className="max-w-prose">
+                    {paragraph}
+                  </p>
+                ))}
               </Section>
 
-              <Section id="theme">
+              <Section {...section('theme')}>
                 <p className="text-2xl md:text-3xl font-semibold leading-snug text-primary-500 max-w-2xl">
-                  Driving Ethics, Research, Collaboration, and Impact in Medical Education
+                  {g.theme}
                 </p>
-                <p className="max-w-prose">
-                  The theme asks how African medical education can train doctors who are ethical and
-                  professional, who build and use evidence, who work well with other health
-                  professions, and who make a measurable difference to the communities they serve.
-                  Abstracts should show what has been tried, what changed, and what others can learn
-                  from it.
-                </p>
+                <p className="max-w-prose">{g.themeText}</p>
               </Section>
 
-              <Section id="sub-themes">
-                <p className="max-w-prose">
-                  Every abstract must name one of these four sub-themes. Only a few exceptional
-                  abstracts outside them will be accepted.
-                </p>
+              <Section {...section('subThemes')}>
+                <p className="max-w-prose">{g.subThemesIntro}</p>
                 <ol className="border-b border-gray-200">
-                  {SUB_THEMES.map(({ name, examples }, index) => (
-                    <li
-                      key={name}
-                      className="border-t border-gray-200 py-6 grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4"
-                    >
-                      <span className="text-3xl font-bold leading-none text-primary-700 tabular-nums">
-                        {index + 1}
-                        <span
-                          aria-hidden="true"
-                          className={`block mt-3 h-1 w-7 ${LOGO_COLORS[index]}`}
-                        />
-                      </span>
-                      <div>
-                        <h3 className="text-lg font-semibold leading-snug text-gray-900">{name}</h3>
-                        <p className="mt-3 text-sm font-medium text-gray-900">Examples of what fits</p>
-                        <ul className="mt-1 grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
-                          {examples.split('; ').map((example) => (
-                            <li key={example} className="first-letter:uppercase">
-                              {example}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </li>
-                  ))}
+                  {SUB_THEMES.map((subTheme, index) => {
+                    const { name, examples } = subThemeText(subTheme, locale)
+                    return (
+                      <li
+                        key={subTheme.name}
+                        className="border-t border-gray-200 py-6 grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4"
+                      >
+                        <span className="text-3xl font-bold leading-none text-primary-700 tabular-nums">
+                          {index + 1}
+                          <span
+                            aria-hidden="true"
+                            className={`block mt-3 h-1 w-7 ${LOGO_COLORS[index]}`}
+                          />
+                        </span>
+                        <div>
+                          <h3 className="text-lg font-semibold leading-snug text-gray-900">{name}</h3>
+                          <p className="mt-3 text-sm font-medium text-gray-900">{g.examples}</p>
+                          <ul className="mt-1 grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
+                            {examples.map((example) => (
+                              <li key={example} className="first-letter:uppercase">
+                                {example}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ol>
               </Section>
 
-              <Section id="who">
-                <p className="max-w-prose">
-                  Researchers, faculty, students, health professionals, regulators, policymakers and
-                  technology companies working on medical or health professions education in Africa.
-                  Female students and faculty are especially encouraged to submit.
-                </p>
-                <p className="max-w-prose">
-                  Abstracts are submitted online only, through this submission system, from 22 December
-                  2026 to 1 March 2027.
-                </p>
+              <Section {...section('who')}>
+                {g.who.map((paragraph) => (
+                  <p key={paragraph} className="max-w-prose">
+                    {paragraph}
+                  </p>
+                ))}
               </Section>
 
-              <Section id="format">
+              <Section {...section('format')}>
                 <ul className="grid sm:grid-cols-3 gap-8 sm:gap-6">
-                  {LIMITS.map(({ figure, unit, detail }) => (
+                  {g.limits(MAX_TITLE_WORDS, MAX_ABSTRACT_WORDS).map(({ figure, unit, detail }) => (
                     <li key={detail}>
                       <p className="text-primary-700">
                         <span className="text-5xl font-bold tracking-tight">{figure}</span>{' '}
@@ -246,7 +187,7 @@ export default function GuidelinesPage() {
                   ))}
                 </ul>
                 <dl className="border-b border-gray-200">
-                  {FORMAT_RULES.map(({ rule, requirement }) => (
+                  {g.rules.map(({ rule, requirement }) => (
                     <div
                       key={rule}
                       className="border-t border-gray-200 py-3 sm:grid sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4"
@@ -258,13 +199,13 @@ export default function GuidelinesPage() {
                 </dl>
               </Section>
 
-              <Section id="structure">
-                <p>Use the four headings that match your type of abstract or workshop presentation.</p>
+              <Section {...section('structure')}>
+                <p>{g.structureIntro}</p>
                 <div className="grid md:grid-cols-5 rounded-xl overflow-hidden">
                   <div className="md:col-span-3 bg-primary-50 p-6 md:p-8">
-                    <h3 className="text-2xl font-bold text-primary-700">Abstracts</h3>
+                    <h3 className="text-2xl font-bold text-primary-700">{g.abstracts}</h3>
                     <ol className="mt-4 space-y-4">
-                      {ABSTRACT_HEADINGS.map(({ name, description }) => (
+                      {g.abstractHeadings.map(({ name, description }) => (
                         <li key={name}>
                           <p className="text-lg font-semibold text-gray-900">{name}</p>
                           <p className="text-sm first-letter:uppercase">{description}</p>
@@ -273,9 +214,9 @@ export default function GuidelinesPage() {
                     </ol>
                   </div>
                   <div className="md:col-span-2 bg-primary-100 p-6 md:p-8">
-                    <h3 className="text-2xl font-bold text-primary-700">Workshop</h3>
+                    <h3 className="text-2xl font-bold text-primary-700">{g.workshop}</h3>
                     <ol className="mt-4 space-y-4">
-                      {WORKSHOP_HEADINGS.map((name) => (
+                      {g.workshopHeadings.map((name) => (
                         <li key={name} className="text-lg font-semibold text-gray-900">
                           {name}
                         </li>
@@ -285,10 +226,10 @@ export default function GuidelinesPage() {
                 </div>
               </Section>
 
-              <Section id="review">
-                <p>Each abstract is peer reviewed against five criteria:</p>
+              <Section {...section('review')}>
+                <p>{g.reviewIntro}</p>
                 <ul className="space-y-3">
-                  {REVIEW_CRITERIA.map((criterion) => (
+                  {g.criteria.map((criterion) => (
                     <li key={criterion} className="flex gap-3">
                       <svg
                         className="w-5 h-5 mt-1 shrink-0 text-primary-500"
@@ -304,36 +245,25 @@ export default function GuidelinesPage() {
                     </li>
                   ))}
                 </ul>
-                <p className="max-w-prose">
-                  Authors are told the outcome by 13 April 2027. Accepted presenters must register for
-                  the conference.
-                </p>
+                <p className="max-w-prose">{g.outcome}</p>
               </Section>
 
-              <Section id="scholarships">
-                <p className="max-w-prose">
-                  Limited scholarships are available to help students and faculty from under-represented African medical
-                  schools present accepted work.
-                </p>
+              <Section {...section('scholarships')}>
+                <p className="max-w-prose">{g.scholarships}</p>
               </Section>
 
-              <Section id="plagiarism">
-                <p className="max-w-prose">
-                  Presenting someone else&apos;s work or ideas as your own is serious professional
-                  misconduct. Work that builds on others must credit them.
-                </p>
-                <p className="max-w-prose font-semibold text-gray-900">
-                  Abstracts must not have been presented at another conference.
-                </p>
+              <Section {...section('plagiarism')}>
+                <p className="max-w-prose">{g.plagiarism}</p>
+                <p className="max-w-prose font-semibold text-gray-900">{g.notPresented}</p>
               </Section>
 
-              <Section id="contact">
+              <Section {...section('contact')}>
                 <p>
-                  Send your questions to{' '}
+                  {g.contactBefore}{' '}
                   <a href={`mailto:${CONTACT_EMAIL}`} className={LINK_CLASS}>
                     {CONTACT_EMAIL}
                   </a>{' '}
-                  or visit{' '}
+                  {g.contactBetween}{' '}
                   <a href="https://www.mededafrica.org/" className={LINK_CLASS}>
                     mededafrica.org
                   </a>

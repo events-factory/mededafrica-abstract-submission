@@ -6,9 +6,13 @@ import Link from 'next/link'
 import { abstractsApi } from '@/lib/api'
 import type { Abstract, User } from '@/lib/types'
 import AppLayout from '@/components/AppLayout'
-import { presentationTypeLabel } from '@/lib/submission'
+import { presentationTypeLabel, subThemeLabel } from '@/lib/submission'
+import { useLanguage } from '@/components/LanguageProvider'
+import { formatDate } from '@/lib/i18n/format'
 
 export default function MySubmissionsPage() {
+  const { locale, m } = useLanguage()
+  const t = m.account.mySubmissions
   const router = useRouter()
   const [abstracts, setAbstracts] = useState<Abstract[]>([])
   const [loading, setLoading] = useState(true)
@@ -70,18 +74,7 @@ export default function MySubmissionsPage() {
   }
 
   const getStatusText = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return 'Approved'
-      case 'rejected':
-        return 'Rejected'
-      case 'more_info_requested':
-        return 'More Info Requested'
-      case 'under_review':
-        return 'Under Review'
-      default:
-        return 'Pending Review'
-    }
+    return m.account.status[status] ?? m.account.status.pending
   }
 
   const filteredAbstracts = abstracts.filter((abstract) => {
@@ -92,7 +85,7 @@ export default function MySubmissionsPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-xl text-gray-600">Loading your submissions...</div>
+        <div className="text-xl text-gray-600">{t.loading}</div>
       </div>
     )
   }
@@ -109,8 +102,8 @@ export default function MySubmissionsPage() {
               </svg>
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">My Submissions</h1>
-              <p className="text-gray-500 text-sm">Track your submitted abstracts</p>
+              <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
+              <p className="text-gray-500 text-sm">{t.subtitle}</p>
             </div>
           </div>
         </div>
@@ -125,7 +118,7 @@ export default function MySubmissionsPage() {
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              All ({abstracts.length})
+              {t.all} ({abstracts.length})
             </button>
             <button
               onClick={() => setFilter('pending')}
@@ -135,7 +128,7 @@ export default function MySubmissionsPage() {
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              Pending ({abstracts.filter((a) => a.status === 'pending').length})
+              {t.pending} ({abstracts.filter((a) => a.status === 'pending').length})
             </button>
             <button
               onClick={() => setFilter('approved')}
@@ -145,7 +138,7 @@ export default function MySubmissionsPage() {
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              Approved ({abstracts.filter((a) => a.status === 'approved').length})
+              {t.approved} ({abstracts.filter((a) => a.status === 'approved').length})
             </button>
             <button
               onClick={() => setFilter('more_info_requested')}
@@ -155,7 +148,7 @@ export default function MySubmissionsPage() {
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              Info Requested ({abstracts.filter((a) => a.status === 'more_info_requested').length})
+              {t.infoRequested} ({abstracts.filter((a) => a.status === 'more_info_requested').length})
             </button>
             <button
               onClick={() => setFilter('rejected')}
@@ -165,7 +158,7 @@ export default function MySubmissionsPage() {
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              Rejected ({abstracts.filter((a) => a.status === 'rejected').length})
+              {t.rejected} ({abstracts.filter((a) => a.status === 'rejected').length})
             </button>
           </div>
         </div>
@@ -174,17 +167,17 @@ export default function MySubmissionsPage() {
         {filteredAbstracts.length === 0 ? (
           <div className="bg-white rounded-xl shadow-sm p-12 text-center">
             <div className="text-gray-400 text-5xl mb-4">📝</div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">No submissions found</h3>
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">{t.emptyTitle}</h3>
             <p className="text-gray-600 mb-6">
               {filter === 'all'
-                ? "You haven't submitted any abstracts yet."
-                : `You don't have any ${filter.replace('_', ' ')} submissions.`}
+                ? t.emptyAll
+                : t.emptyFiltered(getStatusText(filter))}
             </p>
             <Link
               href="/submit"
               className="inline-block px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium"
             >
-              Submit Your First Abstract
+              {t.submitFirst}
             </Link>
           </div>
         ) : (
@@ -200,10 +193,10 @@ export default function MySubmissionsPage() {
                       {abstract.title}
                     </h3>
                     <p className="text-sm text-gray-600 mb-2">
-                      <strong>Category:</strong> {abstract.subThemeCategory}
+                      <strong>{t.category}</strong> {subThemeLabel(abstract.subThemeCategory, locale)}
                     </p>
                     <p className="text-sm text-gray-600">
-                      <strong>Type:</strong> {presentationTypeLabel(abstract.presentationType)}
+                      <strong>{t.type}</strong> {presentationTypeLabel(abstract.presentationType, locale)}
                     </p>
                   </div>
                   <span
@@ -218,19 +211,11 @@ export default function MySubmissionsPage() {
                 <div className="border-t border-gray-200 pt-3 mt-3">
                   <div className="flex justify-between items-center text-sm text-gray-500">
                     <span>
-                      Submitted: {new Date(abstract.createdAt).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })}
+                      {t.submitted} {formatDate(abstract.createdAt, locale)}
                     </span>
                     {abstract.reviewedAt && (
                       <span>
-                        Reviewed: {new Date(abstract.reviewedAt).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        })}
+                        {t.reviewed} {formatDate(abstract.reviewedAt, locale)}
                       </span>
                     )}
                   </div>
@@ -239,7 +224,7 @@ export default function MySubmissionsPage() {
                 {abstract.status === 'more_info_requested' && (
                   <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                     <p className="text-sm text-yellow-800 font-medium">
-                      ⚠️ The reviewer has requested additional information for this abstract.
+                      {t.moreInfo}
                     </p>
                   </div>
                 )}
@@ -247,7 +232,7 @@ export default function MySubmissionsPage() {
                 {abstract.status === 'approved' && (
                   <div className="mt-4 p-3 bg-accent-green/10 border border-accent-green rounded-lg">
                     <p className="text-sm text-green-800 font-medium">
-                      ✅ Congratulations! Your abstract has been approved for presentation.
+                      {t.approvedNote}
                     </p>
                   </div>
                 )}
@@ -255,7 +240,7 @@ export default function MySubmissionsPage() {
                 {abstract.status === 'rejected' && (
                   <div className="mt-4 p-3 bg-accent-red/10 border border-accent-red rounded-lg">
                     <p className="text-sm text-red-800 font-medium">
-                      ❌ Your abstract was not accepted at this time.
+                      {t.rejectedNote}
                     </p>
                   </div>
                 )}
@@ -265,7 +250,7 @@ export default function MySubmissionsPage() {
                     href={`/submission/${abstract.id}`}
                     className="text-primary-500 hover:text-primary-600 font-medium text-sm"
                   >
-                    View Details & Comments →
+                    {t.viewDetails}
                   </Link>
                 </div>
               </div>

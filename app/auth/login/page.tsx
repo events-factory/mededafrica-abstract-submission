@@ -6,9 +6,11 @@ import Link from 'next/link';
 import { authApi, clearSession } from '@/lib/api';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { useLanguage } from '@/components/LanguageProvider';
 
 function LoginForm() {
   const router = useRouter();
+  const t = useLanguage().m.auth;
 
   const [formData, setFormData] = useState({
     email: '',
@@ -67,10 +69,10 @@ function LoginForm() {
           router.push('/submit');
         }
       } else {
-        setError(response.message || 'Login failed');
+        setError(response.message || t.login.failed);
       }
     } catch (err) {
-      setError('An error occurred. Please try again.');
+      setError(t.genericError);
     } finally {
       setLoading(false);
     }
@@ -83,9 +85,9 @@ function LoginForm() {
         <div className="max-w-md w-full">
         <div className="bg-white rounded-lg shadow-xl p-8">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-primary-700 mb-2">Sign In</h1>
+            <h1 className="text-3xl font-bold text-primary-700 mb-2">{t.login.title}</h1>
             <p className="text-gray-600">
-              Access your abstract management account
+              {t.login.subtitle}
             </p>
           </div>
 
@@ -101,7 +103,7 @@ function LoginForm() {
                 htmlFor="email"
                 className="block text-sm font-medium text-gray-700 mb-1"
               >
-                Email Address
+                {t.email}
               </label>
               <input
                 type="email"
@@ -121,13 +123,13 @@ function LoginForm() {
                   htmlFor="password"
                   className="block text-sm font-medium text-gray-700"
                 >
-                  Password
+                  {t.password}
                 </label>
                 <Link
                   href="/auth/forgot-password"
                   className="text-sm text-primary-500 hover:text-primary-600"
                 >
-                  Forgot password?
+                  {t.login.forgot}
                 </Link>
               </div>
               <input
@@ -147,7 +149,7 @@ function LoginForm() {
               disabled={loading}
               className="w-full py-3 rounded-lg font-semibold text-white transition-colors bg-primary-500 hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? t.login.submitting : t.login.submit}
             </button>
           </form>
 
@@ -167,12 +169,12 @@ function LoginForm() {
 
           <div className="mt-6 text-center">
             <p className="text-gray-600">
-              Don't have an account?{' '}
+              {t.login.noAccount}{' '}
               <Link
                 href="/auth/register"
                 className="text-primary-500 hover:text-primary-600 font-semibold"
               >
-                Create Account
+                {t.login.createAccount}
               </Link>
             </p>
           </div>
@@ -182,7 +184,7 @@ function LoginForm() {
               href="/"
               className="text-sm text-gray-500 hover:text-gray-700"
             >
-              ← Back to Home
+              {t.backHome}
             </Link>
           </div>
         </div>
@@ -193,9 +195,13 @@ function LoginForm() {
   );
 }
 
+function Loading() {
+  return <div>{useLanguage().m.auth.loading}</div>;
+}
+
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<Loading />}>
       <LoginForm />
     </Suspense>
   );

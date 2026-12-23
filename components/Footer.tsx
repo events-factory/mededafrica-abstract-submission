@@ -1,4 +1,8 @@
+'use client';
+
 import Link from 'next/link';
+import { useLanguage } from '@/components/LanguageProvider';
+import type { Messages } from '@/lib/i18n/messages';
 
 const filledIcon = (path: string) => (
   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -6,9 +10,9 @@ const filledIcon = (path: string) => (
   </svg>
 );
 
-const SOCIAL_LINKS = [
+const socialLinks = (t: Messages['footer']) => [
   {
-    label: 'MedEdAfrica website',
+    label: t.website,
     href: 'https://www.mededafrica.org/',
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
@@ -17,14 +21,14 @@ const SOCIAL_LINKS = [
     ),
   },
   {
-    label: 'COMS-A on X',
+    label: t.on('X'),
     href: 'https://x.com/coms_africa',
     icon: filledIcon(
       'M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z'
     ),
   },
   {
-    label: 'COMS-A on Instagram',
+    label: t.on('Instagram'),
     href: 'https://www.instagram.com/coms__africa/',
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
@@ -35,14 +39,14 @@ const SOCIAL_LINKS = [
     ),
   },
   {
-    label: 'COMS-A on LinkedIn',
+    label: t.on('LinkedIn'),
     href: 'https://www.linkedin.com/company/coms-a/',
     icon: filledIcon(
       'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452z'
     ),
   },
   {
-    label: 'COMS-A on Facebook',
+    label: t.on('Facebook'),
     href: 'https://www.facebook.com/share/1L6pPdHkXs/',
     icon: filledIcon(
       'M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4z'
@@ -51,6 +55,7 @@ const SOCIAL_LINKS = [
 ];
 
 export default function Footer() {
+  const t = useLanguage().m.footer;
   return (
     <footer className="bg-white border-t border-gray-200 mt-auto">
       <div className="container mx-auto px-4 py-8">
@@ -66,7 +71,7 @@ export default function Footer() {
 
           {/* Social Media Icons */}
           <div className="flex gap-3">
-            {SOCIAL_LINKS.map(({ label, href, icon }) => (
+            {socialLinks(t).map(({ label, href, icon }) => (
               <a
                 key={label}
                 href={href}
@@ -94,23 +99,23 @@ export default function Footer() {
 
         {/* Bottom Section */}
         <div className="mt-6 pt-6 border-t border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-600">
-          <div className="flex gap-6">
+          <div className="flex gap-6 uppercase">
             <Link
               href="https://smartevent.rw/privacy-policy"
               target="_blank"
               className="hover:text-primary-500 transition-colors"
             >
-              PRIVACY POLICY
+              {t.privacy}
             </Link>
             <Link
               href="https://smartevent.rw/terms-of-use"
               target="_blank"
               className="hover:text-primary-500 transition-colors"
             >
-              TERMS OF USE
+              {t.terms}
             </Link>
           </div>
-          <div>© 2026 MedEd Africa. All rights reserved.</div>
+          <div>{t.rights}</div>
         </div>
       </div>
     </footer>
